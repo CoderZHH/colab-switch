@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="410" viewBox="0 0 1200 410"
+     role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Colab Switch 零魔改工作原理</title>
+  <desc id="arch-desc">黑白架构图：展示 Antigravity 和官方 colab CLI 如何通过本地 Colab Switch 实现 Keychain 槽位热切换与多账号并发算力监控。</desc>
+
+  <defs>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1A1B1E"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="410" rx="26" fill="#ECEEF1"/>
+  <rect x="1" y="1" width="1198" height="408" rx="25" fill="none" stroke="#D1D4DC" stroke-width="1.5"/>
+
+  <text x="48" y="46" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="19" font-weight="800" fill="#141518">工作原理 · 零魔改兼容官方 google-colab-cli</text>
+  <line x1="48" y1="64" x2="1152" y2="64" stroke="#D8DBE2" stroke-width="1.5"/>
+
+  <!-- Column 1 -->
+  <g transform="translate(48 90)">
+    <rect width="286" height="276" rx="22" fill="#FFFFFF" stroke="#D8DBE2" stroke-width="1.2"/>
+    <text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700" fill="#7D818D">01 · 调用方</text>
+
+    <rect x="20" y="58" width="246" height="86" rx="16" fill="#F2F3F6"/>
+    <text x="38" y="92" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="22" font-weight="800" fill="#141518">AI Agent</text>
+    <text x="38" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#5C606A">Antigravity · Codex</text>
+
+    <rect x="20" y="162" width="246" height="92" rx="16" fill="#F2F3F6"/>
+    <text x="38" y="196" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="22" font-weight="800" fill="#141518">官方 Colab CLI</text>
+    <text x="38" y="224" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#5C606A">colab run / usage</text>
+    <text x="38" y="246" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15.5" fill="#7D818D">原版二进制，无需修改</text>
+  </g>
+
+  <path d="M 334 184 L 402 184" stroke="#1A1B1E" stroke-width="2.4" fill="none" marker-end="url(#arrow-ink)"/>
+  <path d="M 334 288 L 402 288" stroke="#1A1B1E" stroke-width="2.4" fill="none" marker-end="url(#arrow-ink)"/>
+
+  <!-- Column 2 -->
+  <g transform="translate(414 90)">
+    <rect width="386" height="276" rx="22" fill="#1A1B1E"/>
+    <text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700" fill="#A1A5B0">02 · Colab Switch（仅本地 127.0.0.1）</text>
+
+    <rect x="20" y="58" width="346" height="92" rx="16" fill="#26282E"/>
+    <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="21" font-weight="800" fill="#FFFFFF">钥匙串槽位热切换</text>
+    <text x="36" y="116" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" fill="#C7CAD2">一键替换官方 oauth_token</text>
+    <text x="36" y="139" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" fill="#C7CAD2">并自动隔离各账号 sessions.json</text>
+
+    <rect x="20" y="164" width="346" height="90" rx="16" fill="#F2F3F6"/>
+    <text x="36" y="196" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="21" font-weight="800" fill="#141518">并发监控与远程停机</text>
+    <text x="36" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" fill="#5C606A">不切号即可并发查所有账号余额</text>
+    <text x="36" y="244" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" fill="#5C606A">一键调用 unassign 停止空烧机器</text>
+  </g>
+
+  <path d="M 800 172 L 866 152" stroke="#1A1B1E" stroke-width="2.4" fill="none" marker-end="url(#arrow-ink)"/>
+  <path d="M 800 227 L 866 227" stroke="#1A1B1E" stroke-width="2.4" fill="none" marker-end="url(#arrow-ink)"/>
+  <path d="M 800 282 L 866 302" stroke="#1A1B1E" stroke-width="2.4" fill="none" marker-end="url(#arrow-ink)"/>
+
+  <!-- Column 3 -->
+  <g transform="translate(876 90)">
+    <rect width="276" height="276" rx="22" fill="#FFFFFF" stroke="#D8DBE2" stroke-width="1.2"/>
+    <text x="24" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700" fill="#7D818D">03 · 你的 Colab 账号池</text>
+
+    <rect x="20" y="58" width="236" height="58" rx="14" fill="#1A1B1E"/>
+    <circle cx="40" cy="87" r="5" fill="#F9AB00"/>
+    <text x="56" y="94" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">主力 Pro · L4</text>
+
+    <rect x="20" y="129" width="236" height="58" rx="14" fill="#F2F3F6"/>
+    <circle cx="40" cy="158" r="5" fill="#5C606A"/>
+    <text x="56" y="165" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#141518">实验室号 · T4</text>
+
+    <rect x="20" y="200" width="236" height="58" rx="14" fill="#F2F3F6"/>
+    <circle cx="40" cy="229" r="5" fill="#A1A5B0"/>
+    <text x="56" y="236" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#5C606A">家庭组 · 空闲</text>
+  </g>
+</svg>

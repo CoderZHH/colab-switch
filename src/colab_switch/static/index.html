@@ -3,753 +3,1042 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Colab Switch · 多账号算力切换与监控看板</title>
+  <title>Colab Switch · 多账号算力看板</title>
   <style>
     :root {
-      --bg: #0c0e12;
-      --bg-elev: #141820;
-      --bg-card: #181d27;
-      --bg-card-hover: #1e2533;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f3f5f8;
-      --text-muted: #94a0b8;
-      --text-dim: #64708a;
-      --amber: #f9ab00;
-      --amber-soft: rgba(249, 171, 0, 0.14);
-      --amber-border: rgba(249, 171, 0, 0.35);
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.14);
-      --green-border: rgba(34, 197, 94, 0.36);
-      --red: #f43f5e;
-      --red-soft: rgba(244, 63, 94, 0.14);
-      --red-border: rgba(244, 63, 94, 0.36);
-      --blue: #38bdf8;
-      --radius: 16px;
-      --radius-sm: 10px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      --shell-bg: rgba(244, 245, 247, 0.78);
+      --shell-border: rgba(255, 255, 255, 0.88);
+      --card-white: #ffffff;
+      --card-glass: rgba(255, 255, 255, 0.56);
+      --card-dark: #1a1b1e;
+      --tile-light: #f1f2f5;
+      --ink: #141518;
+      --ink-2: #5c606a;
+      --ink-3: #8f949f;
+      --line: rgba(20, 21, 24, 0.08);
+      --line-strong: rgba(20, 21, 24, 0.16);
+      --colab-gold: #f9ab00;
+      --colab-orange: #e8710a;
+      --shadow-shell: 0 30px 76px rgba(15, 16, 20, 0.12), 0 2px 8px rgba(15, 16, 20, 0.05);
+      --shadow-card: 0 10px 28px rgba(15, 16, 20, 0.05), 0 1px 2px rgba(15, 16, 20, 0.04);
+      --shadow-float: 0 18px 40px rgba(15, 16, 20, 0.10);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif;
-      background: radial-gradient(1200px 600px at 15% -10%, rgba(249, 171, 0, 0.09), transparent 60%),
-                  radial-gradient(900px 500px at 90% 0%, rgba(56, 189, 248, 0.06), transparent 55%),
-                  var(--bg);
-      color: var(--text);
+      font-family: var(--sans);
+      color: var(--ink);
       min-height: 100vh;
-      line-height: 1.5;
+      background:
+        radial-gradient(ellipse 900px 600px at 14% 8%, rgba(255, 255, 255, 0.94), transparent 62%),
+        radial-gradient(ellipse 760px 640px at 88% 86%, rgba(255, 255, 255, 0.84), transparent 60%),
+        radial-gradient(ellipse 640px 520px at 54% 38%, rgba(186, 189, 198, 0.52), transparent 65%),
+        linear-gradient(135deg, #d7d9de 0%, #eceef1 50%, #d4d6db 100%);
+      padding: 28px 24px 48px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 28px 24px 64px;
+    body.snap-mode *, body.snap-mode *::before, body.snap-mode *::after {
+      animation: none !important;
+      transition: none !important;
     }
 
-    /* Header */
-    header {
+    .app-shell {
+      width: 100%;
+      max-width: 1160px;
+      background: var(--shell-bg);
+      backdrop-filter: blur(32px) saturate(120%);
+      -webkit-backdrop-filter: blur(32px) saturate(120%);
+      border: 1.5px solid var(--shell-border);
+      border-radius: 32px;
+      box-shadow: var(--shadow-shell);
+      padding: 24px 26px 26px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 28px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
+      gap: 14px;
+      flex-wrap: wrap;
     }
 
-    .brand {
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .env-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .env-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #1a1b1e;
+    }
+
+    .env-pill.warn { color: var(--colab-orange); }
+    .env-pill.warn .dot { background: var(--colab-orange); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .pill-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .pill-switch button {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .pill-switch button.active {
+      background: var(--card-dark);
+      color: #ffffff;
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-white:hover { transform: translateY(-1px); background: #f8f9fb; }
+
+    .btn-black {
+      background: var(--card-dark);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 17px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(20, 21, 24, 0.18);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-black:hover:not(:disabled) { transform: translateY(-1px); background: #000000; }
+    .btn-black:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.16s ease;
+    }
+    .btn-circle:hover { transform: translateY(-1px); }
+
+    /* Row 1: 3 Core Monitoring Cards */
+    .row-top {
+      display: grid;
+      grid-template-columns: 1.08fr 1.04fr 0.96fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .row-top { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border-radius: 24px;
+      padding: 20px 22px;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-dark {
+      background: var(--card-dark);
+      color: #ffffff;
+      box-shadow: 0 20px 44px rgba(20, 21, 24, 0.20);
+    }
+
+    .card-glass {
+      background: var(--card-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-white {
+      background: var(--card-white);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .card-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* Card 1: Overall Compute */
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .hero-block {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+    }
+
+    .hero-num {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .hero-cap {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #9ea2ad;
+    }
+
+    .hero-divider {
+      width: 1px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .mini-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-tile {
+      background: #f2f3f6;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 13px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .mini-tile-val {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.4px;
+    }
+
+    .mini-tile-val.burn { color: var(--colab-orange); }
+
+    .mini-tile-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    /* Card 2: Telemetry Line */
+    .wave-sub {
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-top: -8px;
+      margin-bottom: 10px;
+    }
+
+    .wave-svg {
+      width: 100%;
+      height: 124px;
+      display: block;
+      overflow: visible;
+    }
+
+    .axis-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding: 0 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      font-family: var(--mono);
+    }
+
+    .axis-now {
+      background: var(--card-dark);
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-family: var(--sans);
+    }
+
+    /* Card 3: Pool Allocation Rings */
+    .alloc-sub {
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-top: -8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .alloc-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .alloc-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .alloc-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .alloc-item .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .alloc-item .val {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+
+    .dot-sm { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+    .ring-svg { width: 108px; height: 108px; flex-shrink: 0; }
+
+    .btn-outline-pill {
+      width: 100%;
+      border: 1.4px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-outline-pill:hover {
+      background: var(--card-dark);
+      color: #ffffff;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .sec-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .sec-meta {
+      font-size: 12px;
+      color: var(--ink-2);
       display: flex;
       align-items: center;
       gap: 14px;
     }
 
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #f9ab00 0%, #ff7b00 100%);
-      display: grid;
-      place-items: center;
-      color: #111318;
-      font-weight: 800;
-      font-size: 18px;
-      letter-spacing: -0.5px;
-      box-shadow: 0 6px 20px rgba(249, 171, 0, 0.28);
-    }
-
-    .brand-text h1 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand-badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
-    }
-
-    .brand-text p {
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--text);
-      padding: 9px 15px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.16s ease;
-    }
-
-    button:hover:not(:disabled) {
-      background: var(--bg-card-hover);
-      border-color: rgba(255, 255, 255, 0.28);
-      transform: translateY(-1px);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-primary {
-      background: var(--amber);
-      color: #111318;
-      border-color: transparent;
-      font-weight: 600;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: #ffba24;
-      border-color: transparent;
-    }
-
-    .btn-success {
-      background: var(--green-soft);
-      color: var(--green);
-      border-color: var(--green-border);
-    }
-
-    .btn-danger {
-      background: var(--red-soft);
-      color: var(--red);
-      border-color: var(--red-border);
-      padding: 6px 11px;
-      font-size: 12px;
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background: rgba(244, 63, 94, 0.24);
-    }
-
-    .btn-ghost {
-      background: transparent;
-      border-color: transparent;
-      color: var(--text-muted);
-      padding: 6px 10px;
-    }
-
-    .btn-ghost:hover:not(:disabled) {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
-      border-color: transparent;
-    }
-
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    @media (max-width: 900px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 540px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-
-    .kpi {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .kpi.burning {
-      border-color: var(--red-border);
-      background: linear-gradient(180deg, rgba(244, 63, 94, 0.09) 0%, var(--bg-card) 100%);
-    }
-
-    .kpi-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .kpi-value {
-      font-size: 28px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.6px;
-    }
-
-    .kpi-value.amber { color: var(--amber); }
-    .kpi-value.red { color: var(--red); }
-    .kpi-value.green { color: var(--green); }
-    .kpi-value.small-email {
-      font-size: 15px;
-      font-weight: 600;
-      word-break: break-all;
-      line-height: 1.35;
-      margin-top: 6px;
-    }
-
-    .kpi-sub {
-      font-size: 12px;
-      color: var(--text-dim);
-      margin-top: 6px;
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--red);
-      display: inline-block;
-      box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
-      animation: pulse 1.6s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
-      70% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
-    }
-
-    /* Section bar */
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .section-head h2 {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .meta-status {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .toggle-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    /* Account Cards */
+    /* Row 2: Accounts Cards */
     .accounts-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+      gap: 14px;
     }
 
-    @media (max-width: 840px) {
-      .accounts-grid { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+    .acc-card {
+      background: var(--card-white);
+      border-radius: 22px;
+      padding: 17px 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      transition: border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .card.active {
-      border-color: var(--green-border);
-      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.14), var(--shadow);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      min-height: 180px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .user-info {
+    .acc-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-float);
+    }
+
+    .acc-card.active {
+      border: 1.6px solid var(--card-dark);
+      box-shadow: 0 16px 34px rgba(20, 21, 24, 0.10);
+    }
+
+    .acc-top {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
 
-    .avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #273248, #1a2130);
-      border: 1px solid var(--border-strong);
+    .acc-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--tile-light);
       display: grid;
       place-items: center;
-      font-weight: 700;
-      color: var(--amber);
-      flex-shrink: 0;
       overflow: hidden;
     }
+    .acc-icon img { width: 100%; height: 100%; object-fit: cover; }
 
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .acc-menu-btn {
+      background: none;
+      border: none;
+      color: var(--ink-3);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+    .acc-menu-btn:hover { background: var(--tile-light); color: var(--ink); }
+
+    .acc-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 3px;
     }
 
-    .user-meta {
-      min-width: 0;
-    }
-
-    .user-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .user-alias {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .user-email {
-      font-size: 12.5px;
-      color: var(--text-muted);
+    .acc-email {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .pill {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .pill-active {
-      background: var(--green-soft);
-      color: var(--green);
-      border: 1px solid var(--green-border);
-    }
-
-    .pill-burn {
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid var(--red-border);
-    }
-
-    .pill-idle {
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-    }
-
-    /* Balance bar */
-    .balance-block {
-      background: rgba(0, 0, 0, 0.22);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-
-    .balance-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
       margin-bottom: 10px;
     }
 
-    .cu-number {
-      font-size: 26px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
+    .acc-cu {
+      font-family: var(--mono);
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.5px;
     }
 
-    .cu-unit {
-      font-size: 13px;
-      color: var(--text-muted);
-      font-weight: 500;
-      margin-left: 4px;
-    }
-
-    .progress-track {
-      height: 8px;
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #f9ab00 0%, #ffcf56 100%);
-      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .progress-fill.low {
-      background: linear-gradient(90deg, #f43f5e 0%, #fb7185 100%);
-    }
-
-    /* VMs list */
-    .vm-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .vm-item {
+    .acc-bottom {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      gap: 8px;
+      margin-top: 14px;
     }
 
-    .vm-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
+    .acc-rate {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
     }
 
-    .gpu-tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    .acc-rate.burning { color: var(--colab-orange); font-weight: 700; }
+
+    .btn-switch {
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-family: inherit;
       font-size: 12px;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
+      cursor: pointer;
+      border: 1px solid var(--line-strong);
+      background: var(--tile-light);
+      color: var(--ink);
+      transition: all 0.16s ease;
+      white-space: nowrap;
     }
 
-    .vm-detail {
-      font-size: 12.5px;
-      color: var(--text-muted);
+    .btn-switch:hover {
+      background: var(--card-dark);
+      color: #ffffff;
+      border-color: var(--card-dark);
+    }
+
+    .acc-card.active .btn-switch {
+      background: var(--card-dark);
+      color: #ffffff;
+      border-color: var(--card-dark);
+      cursor: default;
+    }
+
+    .add-dashed-card {
+      border: 1.6px dashed #bcc0c9;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.36);
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .add-dashed-card:hover {
+      border-color: var(--ink);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+    }
+
+    /* Row 3: Active Cloud Runtimes (Obsidian Cards) */
+    .runtimes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .runtimes-grid { grid-template-columns: 1fr; }
+    }
+
+    .vm-dark-card {
+      background: var(--card-dark);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 14px 30px rgba(20, 21, 24, 0.16);
+    }
+
+    .vm-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .vm-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .vm-sub {
+      font-size: 12px;
+      color: #b4b7c0;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .vm-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #8b909c;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .vm-empty {
+    .vm-stop-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .vm-stop-btn:hover { background: #ffffff; color: #141518; }
+
+    /* Context Menu & Modals */
+    .ctx-menu {
+      position: fixed;
+      background: var(--card-dark);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 6px;
+      min-width: 136px;
+      box-shadow: 0 18px 40px rgba(15, 16, 20, 0.28);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 150;
+    }
+    .ctx-menu.open { display: flex; }
+    .ctx-menu button {
+      background: transparent;
+      border: none;
+      color: #e4e6eb;
+      font-family: inherit;
       font-size: 12.5px;
-      color: var(--text-dim);
-      padding: 4px 2px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 9px;
+      text-align: left;
+      cursor: pointer;
     }
+    .ctx-menu button:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 
-    .err-box {
-      font-size: 12.5px;
-      color: #fda4af;
-      background: var(--red-soft);
-      border: 1px solid var(--red-border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      word-break: break-word;
-    }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      margin-top: auto;
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    /* Empty state */
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 56px 24px;
-      background: var(--bg-card);
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius);
-    }
-
-    .empty-state h3 { font-size: 17px; margin-bottom: 8px; }
-    .empty-state p { font-size: 13.5px; color: var(--text-muted); max-width: 460px; margin: 0 auto 20px; }
-
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(6px);
+      background: rgba(20, 21, 24, 0.36);
+      backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
       z-index: 100;
     }
-
     .modal-backdrop.open { display: flex; }
 
     .modal {
       width: 100%;
-      max-width: 520px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 26px;
+      box-shadow: 0 32px 80px rgba(15, 16, 20, 0.22);
     }
 
-    .modal h3 { font-size: 18px; margin-bottom: 6px; }
-    .modal .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    .modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .modal .sub { font-size: 13px; color: var(--ink-2); margin-bottom: 16px; line-height: 1.5; }
 
     .step-box {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+      background: #f4f5f7;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
     }
 
-    .step-title {
+    .step-lbl {
       font-size: 12px;
-      font-weight: 600;
-      color: var(--amber);
+      font-weight: 700;
+      color: var(--ink-2);
       margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
     }
 
     input[type="text"] {
       width: 100%;
-      background: #0d1016;
-      border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      padding: 10px 12px;
-      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 10px 13px;
       font-size: 13.5px;
       font-family: inherit;
+      color: var(--ink);
       outline: none;
     }
+    input[type="text"]:focus { border-color: var(--ink); }
 
-    input[type="text"]:focus {
-      border-color: var(--amber);
+    pre.code-box {
+      background: #1a1b1e;
+      color: #e4e6eb;
+      border-radius: 16px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      max-height: 290px;
+      overflow: auto;
+      white-space: pre-wrap;
+      line-height: 1.55;
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
 
-    /* Toast */
+    .btn-light {
+      background: var(--tile-light);
+      color: var(--ink);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .err-box {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+
     .toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #1f2737;
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      padding: 12px 16px;
-      border-radius: 12px;
+      background: var(--card-dark);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
       font-size: 13px;
-      box-shadow: var(--shadow);
+      font-weight: 600;
+      box-shadow: 0 16px 36px rgba(15, 16, 20, 0.25);
       opacity: 0;
       transform: translateY(10px);
       pointer-events: none;
       transition: all 0.22s ease;
       z-index: 200;
     }
-
     .toast.show { opacity: 1; transform: translateY(0); }
-    .toast.err { border-color: var(--red-border); color: #fda4af; }
-    .toast.ok { border-color: var(--green-border); color: #86efac; }
 
-    footer {
-      margin-top: 40px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-dim);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
     code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 2px 6px;
-      border-radius: 5px;
-      color: #cbd5e1;
+      font-family: var(--mono);
+      background: rgba(20, 21, 24, 0.06);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 12px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <div class="brand-icon">CS</div>
-        <div class="brand-text">
-          <h1>Colab Switch <span class="brand-badge">CC Switch for Colab</span></h1>
-          <p>官方 <code>google-colab-cli</code> 多账号一键切换 · 算力余额聚合与防空烧监控</p>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-icon-box" aria-label="Google Colab">
+          <!-- Official Google Colab Interlocking Rings Icon -->
+          <svg width="26" height="18" viewBox="0 0 36 24" fill="none">
+            <path d="M10.8 4.2C6.49 4.2 3 7.69 3 12C3 16.31 6.49 19.8 10.8 19.8C12.95 19.8 14.9 18.93 16.31 17.52L13.55 14.76C12.85 15.46 11.88 15.9 10.8 15.9C8.65 15.9 6.9 14.15 6.9 12C6.9 9.85 8.65 8.1 10.8 8.1C11.88 8.1 12.85 8.54 13.55 9.24L16.31 6.48C14.9 5.07 12.95 4.2 10.8 4.2Z" fill="#E8710A"/>
+            <path d="M25.2 4.2C23.05 4.2 21.1 5.07 19.69 6.48L13.55 12.62L16.31 15.38L22.45 9.24C23.15 8.54 24.12 8.1 25.2 8.1C27.35 8.1 29.1 9.85 29.1 12C29.1 14.15 27.35 15.9 25.2 15.9C24.12 15.9 23.15 15.46 22.45 14.76L19.69 17.52C21.1 18.93 23.05 19.8 25.2 19.8C29.51 19.8 33 16.31 33 12C33 7.69 29.51 4.2 25.2 4.2Z" fill="#F9AB00"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          Colab Switch
+          <span class="env-pill" id="envCliPill"><span class="dot"></span> 正在检测环境</span>
+          <span class="env-pill" id="modePill"><span class="dot"></span> 实时监控</span>
         </div>
       </div>
-      <div class="actions">
-        <button id="btnBest" onclick="switchBest()" title="自动切换到剩余 Compute Units 最多的账号">⚡ 切最高余额</button>
-        <button id="btnRefresh" onclick="loadSummary()">↻ 刷新全部</button>
-        <button class="btn-primary" onclick="openAddModal()">＋ 添加 Google 账号</button>
+
+      <div class="top-actions">
+        <div class="pill-switch" title="切换真实账号数据或 3 账号演示预览">
+          <button id="segLive" class="active" onclick="setDemoMode(false)">实时数据</button>
+          <button id="segDemo" onclick="setDemoMode(true)">演示预览</button>
+        </div>
+        <button class="btn-white" onclick="openSkillModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.7 7.2 16.8 11.3 22 12C16.8 12.7 12.7 16.8 12 22C11.3 16.8 7.2 12.7 2 12C7.2 11.3 11.3 7.2 12 2Z" fill="#1A1B1E"/></svg>
+          Agent Skill
+        </button>
+        <button class="btn-circle" id="btnRefresh" onclick="loadSummary()" title="立即刷新全部账号算力">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button class="btn-black" onclick="openAddModal()">＋ 添加账号</button>
       </div>
     </header>
 
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-label"><span>总可用算力池</span><span>Compute Units</span></div>
-        <div class="kpi-value amber" id="kpiBalance">--</div>
-        <div class="kpi-sub" id="kpiAccounts">0 个已绑定账号</div>
-      </div>
-      <div class="kpi" id="kpiBurnCard">
-        <div class="kpi-label">
-          <span>实时消耗速率</span>
-          <span id="kpiBurnBadge"></span>
+    <!-- Row 1: 3 Core Monitoring Cards -->
+    <section class="row-top">
+      <!-- Card 1: Obsidian Summary -->
+      <div class="card card-dark">
+        <div class="card-head">
+          <span class="card-title">算力总览</span>
+          <span style="font-size:11.5px; color:#9ea2ad;" id="activeRouteTag">当前未绑定</span>
         </div>
-        <div class="kpi-value" id="kpiRate">--</div>
-        <div class="kpi-sub" id="kpiRateSub">空闲无消耗</div>
+
+        <div class="hero-stats">
+          <div class="hero-block">
+            <span class="hero-num" id="heroTotalCu">0.0</span>
+            <span class="hero-cap">总剩余算力<br/>Compute Units</span>
+          </div>
+          <div class="hero-divider"></div>
+          <div class="hero-block">
+            <span class="hero-num" id="heroActiveVms">0</span>
+            <span class="hero-cap">运行中<br/>云端机器</span>
+          </div>
+        </div>
+
+        <div class="mini-tiles">
+          <div class="mini-tile">
+            <div class="mini-tile-val" id="tileAccounts">0</div>
+            <div class="mini-tile-lbl">已绑账号</div>
+          </div>
+          <div class="mini-tile">
+            <div class="mini-tile-val" id="tileBurn">0.00</div>
+            <div class="mini-tile-lbl">消耗 CU/时</div>
+          </div>
+          <div class="mini-tile">
+            <div class="mini-tile-val" id="tileRunway">空闲</div>
+            <div class="mini-tile-lbl">预计续航</div>
+          </div>
+        </div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label"><span>运行中云端机器</span><span>Active VMs</span></div>
-        <div class="kpi-value" id="kpiVms">--</div>
-        <div class="kpi-sub">跨账号实时聚合监测</div>
+
+      <!-- Card 2: Frosted Balance Curve -->
+      <div class="card card-glass">
+        <div class="card-head">
+          <span class="card-title">算力变化曲线</span>
+          <span class="card-meta" id="telemetryTag">0 次采样</span>
+        </div>
+        <div class="wave-sub" id="waveSub">每次刷新自动记录总池余额走势</div>
+        <svg class="wave-svg" viewBox="0 0 320 124" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="monoShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#141518" stop-opacity="0.11"/>
+              <stop offset="100%" stop-color="#141518" stop-opacity="0.00"/>
+            </linearGradient>
+          </defs>
+          <path id="waveArea" d="" fill="url(#monoShade)"/>
+          <path id="wavePrimary" d="" fill="none" stroke="#141518" stroke-width="2.4" stroke-linecap="round"/>
+          <g id="waveCallout"></g>
+        </svg>
+        <div class="axis-row" id="waveAxis">
+          <span>较早</span><span></span><span></span><span class="axis-now">现在</span>
+        </div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label"><span>CLI / Agent 当前绑定</span><span>Active</span></div>
-        <div class="kpi-value small-email" id="kpiActive">未绑定</div>
-        <div class="kpi-sub">官方 <code>colab</code> 命令即时生效</div>
+
+      <!-- Card 3: Pure White Allocation Rings + 1-Click Switch Best -->
+      <div class="card card-white">
+        <div class="card-head">
+          <span class="card-title">各账号算力占比</span>
+          <span class="card-meta" id="syncTimeLabel">待同步</span>
+        </div>
+        <div class="alloc-sub" id="allocSub">当前路由：未绑定</div>
+
+        <div class="alloc-body">
+          <div class="alloc-legend" id="allocLegend"></div>
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="#eceef2" stroke-width="7"/>
+            <circle cx="60" cy="60" r="37" fill="none" stroke="#f2f3f6" stroke-width="7"/>
+            <circle cx="60" cy="60" r="26" fill="none" stroke="#f5f6f8" stroke-width="7"/>
+            <g id="concentricArcs" transform="rotate(-90 60 60)"></g>
+            <text x="60" y="63" text-anchor="middle" font-size="14" font-weight="800" fill="#141518" id="ringCenterPct">0%</text>
+          </svg>
+        </div>
+
+        <button class="btn-outline-pill" onclick="switchBest()">
+          一键切至余额最高账号
+        </button>
       </div>
     </section>
 
-    <div class="section-head">
-      <h2>账号与算力明细</h2>
-      <div class="meta-status">
-        <span id="lastUpdated">等待加载...</span>
-        <label class="toggle-wrap">
-          <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()" />
-          每 60s 自动刷新
-        </label>
+    <!-- Row 2: Connected Accounts -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-title" id="accountsTitle">我的账号（0）</span>
+        <div class="sec-meta">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()" />
+            每 60 秒自动刷新
+          </label>
+        </div>
       </div>
-    </div>
+      <div class="accounts-grid" id="accountsGrid"></div>
+    </section>
 
-    <main class="accounts-grid" id="accountsGrid">
-      <div class="empty-state">
-        <h3>正在读取账号与实时算力...</h3>
-        <p>首次加载会自动导入你本地 <code>google-colab-cli</code> 已登录的账号并查询实时余额。</p>
+    <!-- Row 3: Active Cloud Runtimes (Anti-burn) -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-title">运行中的云端机器</span>
+        <span class="sec-meta" id="runtimesMeta">当前无运行中机器 · 零消耗</span>
       </div>
-    </main>
-
-    <footer>
-      <span>数据仅在本地 <code>127.0.0.1</code> 查询 · OAuth 凭证安全保存在系统 Keychain</span>
-      <span>Agent 自动化命令：<code>colab-switch status --json</code> · <code>colab-switch best</code></span>
-    </footer>
+      <div class="runtimes-grid" id="runtimesGrid"></div>
+    </section>
   </div>
 
-  <!-- Add Account Modal -->
+  <!-- Account Context Menu -->
+  <div class="ctx-menu" id="ctxMenu">
+    <button onclick="ctxAlias()">修改备注</button>
+    <button onclick="ctxRemove()" style="color:#fda4af;">移除此账号</button>
+  </div>
+
+  <!-- Add Google Account Modal -->
   <div class="modal-backdrop" id="addModal">
     <div class="modal">
-      <h3>添加 Google Colab 账号</h3>
-      <p class="sub">复用官方 <code>google-colab-cli</code> OAuth2 授权流，凭证仅写入你本机系统 Keychain。</p>
+      <h3>添加谷歌账号</h3>
+      <p class="sub">复用官方 <code>google-colab-cli</code> 标准 OAuth 授权流程，凭证仅保存在你本机系统钥匙串中。</p>
 
       <div class="step-box">
-        <div class="step-title">Step 1 · 打开官方授权页</div>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <button class="btn-primary" id="btnOpenAuth" onclick="openAuthUrl()">↗ 打开 Google 登录授权页</button>
-          <button onclick="importOfficial()" title="如果你已经用官方 colab 登录过，可直接导入">导入当前 CLI 账号</button>
+        <div class="step-lbl">第一步：在浏览器登录谷歌账号并获取授权码</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-black" onclick="openAuthUrl()">打开谷歌授权页 ↗</button>
+          <button class="btn-light" onclick="importOfficial()">导入当前 CLI 已登账号</button>
         </div>
       </div>
 
       <div class="step-box">
-        <div class="step-title">Step 2 · 粘贴授权码 & 备注名</div>
+        <div class="step-lbl">第二步：粘贴授权码并起个好认的备注名</div>
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <input type="text" id="inputAuthCode" placeholder="粘贴 Google 页面显示的 Authorization Code..." />
-          <input type="text" id="inputAlias" placeholder="账号备注（可选，例如：主力 Pro / 学校号 / 家庭组）" />
+          <input type="text" id="inputAuthCode" placeholder="粘贴谷歌页面返回的授权码..." />
+          <input type="text" id="inputAlias" placeholder="备注名（可选，例如：主力 Pro、学校号、备用号）" />
         </div>
       </div>
 
       <div id="modalErr" class="err-box" style="display:none;"></div>
 
       <div class="modal-actions">
-        <button onclick="closeAddModal()">取消</button>
-        <button class="btn-primary" id="btnSubmitAdd" onclick="submitAddAccount()">完成绑定并激活</button>
+        <button class="btn-light" onclick="closeModal('addModal')">取消</button>
+        <button class="btn-black" id="btnSubmitAdd" onclick="submitAddAccount()">保存并设为当前账号</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Skill Modal -->
+  <div class="modal-backdrop" id="skillModal">
+    <div class="modal" style="max-width:640px;">
+      <h3>给 Antigravity / AI Agent 用的 Skill</h3>
+      <p class="sub">复制下面的 <code>SKILL.md</code> 交给 Antigravity、Claude Code 或 Codex，Agent 就能先查所有账号余量、自动切到余额最多的账号，再调 <code>colab run</code> 跑实验。</p>
+      <div class="step-box" id="cliMissingTip" style="display:none;">
+        <div class="step-lbl" style="color:var(--colab-orange);">提示：未检测到全局 colab 命令</div>
+        <div style="font-size:12.5px; color:var(--ink-2);">请先在终端执行 <code>uv tool install google-colab-cli</code>，让 Agent 可以全局调用官方 <code>colab</code>。</div>
+      </div>
+      <pre class="code-box" id="skillCodeBox">加载中...</pre>
+      <div class="modal-actions">
+        <button class="btn-light" onclick="closeModal('skillModal')">关闭</button>
+        <button class="btn-black" onclick="copySkill()">一键复制 SKILL.md</button>
       </div>
     </div>
   </div>
@@ -757,231 +1046,482 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const MONO_SHADES = ["#1a1b1e", "#6d717c", "#b8bcc6", "#d4d7de"];
+    const COLAB_SVG = `<svg width="20" height="14" viewBox="0 0 36 24" fill="none"><path d="M10.8 4.2C6.49 4.2 3 7.69 3 12C3 16.31 6.49 19.8 10.8 19.8C12.95 19.8 14.9 18.93 16.31 17.52L13.55 14.76C12.85 15.46 11.88 15.9 10.8 15.9C8.65 15.9 6.9 14.15 6.9 12C6.9 9.85 8.65 8.1 10.8 8.1C11.88 8.1 12.85 8.54 13.55 9.24L16.31 6.48C14.9 5.07 12.95 4.2 10.8 4.2Z" fill="#E8710A"/><path d="M25.2 4.2C23.05 4.2 21.1 5.07 19.69 6.48L13.55 12.62L16.31 15.38L22.45 9.24C23.15 8.54 24.12 8.1 25.2 8.1C27.35 8.1 29.1 9.85 29.1 12C29.1 14.15 27.35 15.9 25.2 15.9C24.12 15.9 23.15 15.46 22.45 14.76L19.69 17.52C21.1 18.93 23.05 19.8 25.2 19.8C29.51 19.8 33 16.31 33 12C33 7.69 29.51 4.2 25.2 4.2Z" fill="#F9AB00"/></svg>`;
+
+    let isDemoMode = false;
+    let demoData = null;
+    let liveData = null;
     let currentFlowId = null;
     let currentAuthUrl = null;
     let refreshTimer = null;
+    let cachedSkillText = "";
+    let ctxTarget = null;
 
-    function showToast(msg, type = "ok") {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.className = `toast show ${type}`;
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    document.addEventListener("click", (e) => {
+      const menu = document.getElementById("ctxMenu");
+      if (menu.classList.contains("open") && !menu.contains(e.target) && !e.target.closest(".acc-menu-btn")) {
+        menu.classList.remove("open");
+      }
+    });
+
+    function buildDemoSnapshot() {
+      const now = Date.now() / 1000;
+      return {
+        active_email: "research.pro@gmail.com",
+        total_accounts: 3,
+        total_balance: 476.84,
+        total_usage_rate: 6.78,
+        total_active_vms: 2,
+        environment: {
+          colab_cli_in_path: true,
+          colab_cli_version: "0.8.1",
+          keyring_mode: "os-keyring",
+          official_token_present: true
+        },
+        telemetry: [
+          { ts: now - 3600, total_balance: 492.4, total_usage_rate: 1.96, total_active_vms: 1 },
+          { ts: now - 3000, total_balance: 490.2, total_usage_rate: 1.96, total_active_vms: 1 },
+          { ts: now - 2400, total_balance: 488.0, total_usage_rate: 6.78, total_active_vms: 2 },
+          { ts: now - 1800, total_balance: 484.5, total_usage_rate: 6.78, total_active_vms: 2 },
+          { ts: now - 1200, total_balance: 481.1, total_usage_rate: 6.78, total_active_vms: 2 },
+          { ts: now - 600,  total_balance: 478.9, total_usage_rate: 6.78, total_active_vms: 2 },
+          { ts: now,        total_balance: 476.84, total_usage_rate: 6.78, total_active_vms: 2 }
+        ],
+        accounts: [
+          {
+            email: "research.pro@gmail.com",
+            alias: "主力 Pro 号",
+            name: "ZHH",
+            picture: "",
+            is_active: true,
+            balance: 199.34,
+            usage_rate: 4.82,
+            assignments_count: 1,
+            assignments: [
+              { endpoint: "m-s-a8f41c9e0b12", accelerator: "L4", variant: "GPU", machine_shape: "高内存", local_name: "论文复现" }
+            ],
+            error: null
+          },
+          {
+            email: "lab.cluster@university.edu",
+            alias: "实验室账号",
+            name: "Lab",
+            picture: "",
+            is_active: false,
+            balance: 184.50,
+            usage_rate: 1.96,
+            assignments_count: 1,
+            assignments: [
+              { endpoint: "m-s-9c2d77b13f04", accelerator: "T4", variant: "GPU", machine_shape: "标准内存", local_name: "音频转写" }
+            ],
+            error: null
+          },
+          {
+            email: "family.pool@gmail.com",
+            alias: "家庭组备用",
+            name: "Reserve",
+            picture: "",
+            is_active: false,
+            balance: 93.00,
+            usage_rate: 0.0,
+            assignments_count: 0,
+            assignments: [],
+            error: null
+          }
+        ]
+      };
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     async function api(path, opts = {}) {
-      const res = await fetch(path, {
-        headers: { "Content-Type": "application/json" },
-        ...opts,
-      });
+      const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.detail || `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       return data;
     }
 
-    async function loadSummary() {
-      const btn = document.getElementById("btnRefresh");
-      btn.disabled = true;
-      btn.textContent = "↻ 刷新中...";
-      try {
-        const data = await api("/api/summary");
-        renderSummary(data);
-        document.getElementById("lastUpdated").textContent =
-          "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
-      } catch (err) {
-        showToast("刷新失败：" + err.message, "err");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "↻ 刷新全部";
+    function setDemoMode(enable) {
+      isDemoMode = enable;
+      document.getElementById("segLive").classList.toggle("active", !enable);
+      document.getElementById("segDemo").classList.toggle("active", enable);
+      document.getElementById("modePill").innerHTML = enable
+        ? `<span class="dot" style="background:#e8710a;"></span> 演示预览（不影响真实账号）`
+        : `<span class="dot"></span> 实时监控`;
+      if (enable) {
+        if (!demoData) demoData = buildDemoSnapshot();
+        renderAll(demoData);
+        document.getElementById("syncTimeLabel").textContent = "演示数据";
+      } else {
+        if (liveData) renderAll(liveData);
+        else loadSummary();
       }
     }
 
-    function renderSummary(data) {
-      document.getElementById("kpiBalance").textContent = `${data.total_balance.toFixed(2)} CU`;
-      document.getElementById("kpiAccounts").textContent = `${data.total_accounts} 个已绑定账号`;
+    async function loadSummary() {
+      if (isDemoMode) {
+        demoData = buildDemoSnapshot();
+        renderAll(demoData);
+        showToast("已刷新演示数据");
+        return;
+      }
+      const btn = document.getElementById("btnRefresh");
+      btn.style.opacity = "0.5";
+      try {
+        liveData = await api("/api/summary");
+        renderAll(liveData);
+        document.getElementById("syncTimeLabel").textContent =
+          "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+      } catch (err) {
+        showToast("拉取失败：" + err.message);
+      } finally {
+        btn.style.opacity = "1";
+      }
+    }
 
-      const burnCard = document.getElementById("kpiBurnCard");
-      const rateEl = document.getElementById("kpiRate");
-      const rateSub = document.getElementById("kpiRateSub");
-      const burnBadge = document.getElementById("kpiBurnBadge");
+    function renderAll(data) {
+      const env = data.environment || {};
+      const accounts = data.accounts || [];
+      const active = accounts.find(a => a.is_active);
 
-      rateEl.textContent = `${data.total_usage_rate.toFixed(2)} /hr`;
-      if (data.total_usage_rate > 0) {
-        burnCard.classList.add("burning");
-        rateEl.className = "kpi-value red";
-        rateSub.textContent = "注意：有云端机器正在消耗算力";
-        burnBadge.innerHTML = `<span class="pulse-dot"></span>`;
+      // Environment badge
+      const cliPill = document.getElementById("envCliPill");
+      if (env.colab_cli_in_path) {
+        cliPill.className = "env-pill";
+        cliPill.innerHTML = `<span class="dot"></span> Colab CLI v${esc(env.colab_cli_version || "0.8")} 已就绪`;
       } else {
-        burnCard.classList.remove("burning");
-        rateEl.className = "kpi-value green";
-        rateSub.textContent = "全部空闲，零消耗";
-        burnBadge.innerHTML = "";
+        cliPill.className = "env-pill warn";
+        cliPill.innerHTML = `<span class="dot"></span> 未检测到全局 colab 命令`;
+      }
+      document.getElementById("cliMissingTip").style.display = env.colab_cli_in_path ? "none" : "block";
+
+      // Card 1: Overall Compute
+      const totalCu = data.total_balance || 0;
+      const rate = data.total_usage_rate || 0;
+      document.getElementById("activeRouteTag").textContent = active
+        ? `当前：${active.alias || active.email.split("@")[0]}`
+        : "当前未绑定";
+      document.getElementById("heroTotalCu").textContent = totalCu.toFixed(1);
+      document.getElementById("heroActiveVms").textContent = String(data.total_active_vms || 0);
+      document.getElementById("tileAccounts").textContent = String(data.total_accounts || 0);
+      const burnEl = document.getElementById("tileBurn");
+      burnEl.textContent = rate.toFixed(2);
+      burnEl.className = rate > 0 ? "mini-tile-val burn" : "mini-tile-val";
+      document.getElementById("tileRunway").textContent = rate > 0 ? `${Math.round(totalCu / rate)}小时` : "无消耗";
+
+      // Card 2: Telemetry Line
+      renderTelemetry(data);
+
+      // Card 3: Allocation Rings
+      renderAllocation(data);
+
+      // Row 2: Accounts
+      renderAccountCards(accounts);
+
+      // Row 3: Active Runtimes
+      renderRuntimes(accounts, rate);
+    }
+
+    function renderTelemetry(data) {
+      const pts = (data.telemetry && data.telemetry.length)
+        ? data.telemetry.slice(-12)
+        : [{ ts: Date.now() / 1000, total_balance: data.total_balance || 0, total_usage_rate: data.total_usage_rate || 0 }];
+
+      document.getElementById("telemetryTag").textContent = `${pts.length} 次采样`;
+      const series = pts.length === 1 ? [pts[0], pts[0]] : pts;
+      const W = 320, H = 114, padX = 10, padTop = 26, padBot = 10;
+
+      const bVals = series.map(p => p.total_balance);
+      const bMin = Math.min(...bVals), bMax = Math.max(...bVals);
+      const bSpan = Math.max(8, bMax - bMin);
+      const coords = series.map((p, i) => ({
+        x: padX + (i / (series.length - 1)) * (W - padX * 2),
+        y: H - padBot - ((p.total_balance - (bMin - bSpan * 0.25)) / (bSpan * 1.5)) * (H - padTop - padBot),
+        val: p.total_balance,
+        ts: p.ts
+      }));
+
+      let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const c = coords[i], n = coords[i + 1], mx = (c.x + n.x) / 2;
+        d += ` C ${mx.toFixed(1)} ${c.y.toFixed(1)}, ${mx.toFixed(1)} ${n.y.toFixed(1)}, ${n.x.toFixed(1)} ${n.y.toFixed(1)}`;
+      }
+      const areaD = `${d} L ${coords[coords.length - 1].x.toFixed(1)} ${H} L ${coords[0].x.toFixed(1)} ${H} Z`;
+      document.getElementById("wavePrimary").setAttribute("d", d);
+      document.getElementById("waveArea").setAttribute("d", areaD);
+
+      const last = coords[coords.length - 1];
+      const badgeX = Math.min(W - 44, Math.max(44, last.x - 12));
+      const badgeY = Math.max(18, last.y - 16);
+      document.getElementById("waveCallout").innerHTML = `
+        <circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="#141518" stroke="#ffffff" stroke-width="2"/>
+        <rect x="${(badgeX - 34).toFixed(1)}" y="${(badgeY - 11).toFixed(1)}" width="68" height="20" rx="10" fill="#1a1b1e"/>
+        <text x="${badgeX.toFixed(1)}" y="${(badgeY + 3).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="#ffffff">${last.val.toFixed(1)} CU</text>
+      `;
+
+      const fmt = (t) => new Date(t * 1000).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const mid = coords[Math.floor(coords.length / 2)];
+      document.getElementById("waveAxis").innerHTML = `
+        <span>${fmt(coords[0].ts)}</span>
+        <span>${fmt(mid.ts)}</span>
+        <span class="axis-now">现在</span>
+      `;
+    }
+
+    function renderAllocation(data) {
+      const accounts = data.accounts || [];
+      const active = accounts.find(a => a.is_active);
+      const total = Math.max(0.01, data.total_balance || 0);
+
+      document.getElementById("allocSub").textContent = active
+        ? `CLI 当前绑定：${active.alias || active.email.split("@")[0]}`
+        : "尚未绑定活跃账号";
+
+      const radii = [48, 37, 26];
+      let arcsHtml = "";
+      let legendHtml = "";
+
+      accounts.slice(0, 3).forEach((acc, idx) => {
+        const val = acc.balance || 0;
+        const cap = Math.max(200, val);
+        const ratio = Math.max(0.04, Math.min(1, val / cap));
+        const r = radii[idx];
+        const c = 2 * Math.PI * r;
+        const shade = MONO_SHADES[idx % MONO_SHADES.length];
+        arcsHtml += `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${shade}" stroke-width="7" stroke-linecap="round"
+          stroke-dasharray="${(c * ratio).toFixed(1)} ${c.toFixed(1)}"/>`;
+
+        legendHtml += `
+          <div class="alloc-item">
+            <span class="dot-sm" style="background:${shade};"></span>
+            <span class="name">${esc(acc.alias || acc.name || acc.email.split("@")[0])}</span>
+            <span class="val">${val.toFixed(0)} CU</span>
+          </div>`;
+      });
+
+      if (!accounts.length) {
+        legendHtml = `<div style="font-size:12px; color:var(--ink-3);">添加账号后自动展示分布</div>`;
       }
 
-      document.getElementById("kpiVms").textContent = String(data.total_active_vms);
-      document.getElementById("kpiActive").textContent = data.active_email || "未绑定";
+      const activeShare = active && data.total_balance > 0 ? Math.round(((active.balance || 0) / total) * 100) : 0;
+      document.getElementById("concentricArcs").innerHTML = arcsHtml;
+      document.getElementById("allocLegend").innerHTML = legendHtml;
+      document.getElementById("ringCenterPct").textContent = accounts.length ? `${activeShare}%` : "0%";
+    }
 
-      const grid = document.getElementById("accountsGrid");
-      if (!data.accounts.length) {
-        grid.innerHTML = `
-          <div class="empty-state">
-            <h3>还没有绑定任何 Google Colab 账号</h3>
-            <p>点击右上角「添加 Google 账号」，或一键导入你本地 <code>google-colab-cli</code> 已登录的账号，即可开始监控多账号算力并随时切换。</p>
-            <div style="display:flex; justify-content:center; gap:10px;">
-              <button onclick="importOfficial()">导入当前 CLI 账号</button>
-              <button class="btn-primary" onclick="openAddModal()">＋ 添加新账号</button>
+    function renderAccountCards(accounts) {
+      document.getElementById("accountsTitle").textContent = `我的账号（${accounts.length}）`;
+
+      const cardsHtml = accounts.map(acc => {
+        const bal = acc.balance !== null && acc.balance !== undefined ? `${acc.balance.toFixed(1)} CU` : "--";
+        const rate = acc.usage_rate || 0;
+        const iconHtml = acc.picture
+          ? `<img src="${esc(acc.picture)}" alt="" referrerpolicy="no-referrer"/>`
+          : COLAB_SVG;
+
+        return `
+          <article class="acc-card ${acc.is_active ? "active" : ""}">
+            <div>
+              <div class="acc-top">
+                <div class="acc-icon">${iconHtml}</div>
+                <button class="acc-menu-btn" onclick="openCtxMenu(event, '${esc(acc.email)}', '${esc(acc.alias)}')" title="管理账号">•••</button>
+              </div>
+              <div class="acc-name">${esc(acc.alias || acc.name || acc.email.split("@")[0])}</div>
+              <div class="acc-email" title="${esc(acc.email)}">${esc(acc.email)}</div>
+              <div class="acc-cu">${bal}</div>
             </div>
+            <div class="acc-bottom">
+              <span class="acc-rate ${rate > 0 ? "burning" : ""}">
+                ${acc.error ? "查询失败" : (rate > 0 ? `消耗 ${rate.toFixed(2)} CU/时` : "空闲")}
+              </span>
+              <button class="btn-switch" onclick="${acc.is_active ? "" : `switchAccount('${esc(acc.email)}')`}">
+                ${acc.is_active ? "✓ 当前使用" : "切换使用"}
+              </button>
+            </div>
+          </article>`;
+      }).join("");
+
+      const addHtml = `
+        <button class="add-dashed-card" onclick="openAddModal()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>添加谷歌账号</span>
+        </button>`;
+
+      document.getElementById("accountsGrid").innerHTML = cardsHtml + addHtml;
+    }
+
+    function renderRuntimes(accounts, totalRate) {
+      const allVms = [];
+      accounts.forEach(acc => {
+        (acc.assignments || []).forEach(vm => {
+          allVms.push({ ...vm, email: acc.email, alias: acc.alias || acc.email.split("@")[0] });
+        });
+      });
+
+      document.getElementById("runtimesMeta").textContent = allVms.length
+        ? `共 ${allVms.length} 台运行中 · 合计消耗 ${totalRate.toFixed(2)} CU/时`
+        : "当前无运行中机器 · 零消耗";
+
+      const grid = document.getElementById("runtimesGrid");
+      if (!allVms.length) {
+        grid.innerHTML = `
+          <div class="vm-dark-card" style="grid-column: 1 / -1; flex-direction:row; align-items:center;">
+            <div>
+              <div class="vm-title">所有账号均处于空闲状态</div>
+              <div class="vm-sub"><span class="dot-sm" style="background:#ffffff;"></span> 没有忘关机空烧的云端机器</div>
+            </div>
+            <button class="vm-stop-btn" onclick="copyQuickRun()">复制一键跑卡命令</button>
           </div>`;
         return;
       }
 
-      grid.innerHTML = data.accounts.map(acc => {
-        const initials = (acc.alias || acc.name || acc.email || "?").slice(0, 2).toUpperCase();
-        const avatarHtml = acc.picture
-          ? `<img src="${escapeHtml(acc.picture)}" alt="" referrerpolicy="no-referrer" />`
-          : escapeHtml(initials);
-
-        const bal = acc.balance !== null && acc.balance !== undefined ? acc.balance : null;
-        const rate = acc.usage_rate || 0;
-        const pct = bal !== null ? Math.max(2, Math.min(100, (bal / Math.max(200, bal)) * 100)) : 0;
-        const isLow = bal !== null && bal < 25;
-
-        const vmsHtml = acc.assignments && acc.assignments.length
-          ? acc.assignments.map(vm => `
-              <div class="vm-item">
-                <div class="vm-left">
-                  <span class="gpu-tag">${escapeHtml(vm.accelerator)}</span>
-                  <div class="vm-detail" title="${escapeHtml(vm.endpoint)}">
-                    ${escapeHtml(vm.machine_shape)}${vm.local_name ? " · " + escapeHtml(vm.local_name) : ""} · <code>${escapeHtml(vm.endpoint.slice(0, 14))}</code>
-                  </div>
-                </div>
-                <button class="btn-danger" onclick="stopVm('${escapeHtml(acc.email)}', '${escapeHtml(vm.endpoint)}')">⏹ 停止释放</button>
-              </div>`).join("")
-          : `<div class="vm-empty">当前无运行中机器（空闲）</div>`;
-
-        return `
-          <article class="card ${acc.is_active ? "active" : ""}">
-            <div class="card-top">
-              <div class="user-info">
-                <div class="avatar">${avatarHtml}</div>
-                <div class="user-meta">
-                  <div class="user-title-row">
-                    <span class="user-alias">${escapeHtml(acc.alias || acc.name || acc.email.split("@")[0])}</span>
-                    ${acc.is_active ? `<span class="pill pill-active">● CLI 当前绑定</span>` : ""}
-                  </div>
-                  <div class="user-email" title="${escapeHtml(acc.email)}">${escapeHtml(acc.email)}</div>
-                </div>
-              </div>
-              <span class="pill ${rate > 0 ? "pill-burn" : "pill-idle"}">
-                ${rate > 0 ? `🔥 ${rate.toFixed(2)} CU/hr` : "空闲 0/hr"}
-              </span>
+      grid.innerHTML = allVms.map(vm => `
+        <div class="vm-dark-card">
+          <div class="vm-top">
+            <div>
+              <div class="vm-title">NVIDIA ${esc(vm.accelerator)} · ${esc(vm.machine_shape)}</div>
+              <div class="vm-sub"><span class="dot-sm" style="background:#f9ab00;"></span> 运行中 · ${esc(vm.local_name || "远程会话")}</div>
             </div>
+            <svg width="28" height="28" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3"/>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"
+                      transform="rotate(-90 18 18)" stroke-dasharray="62 88"/>
+            </svg>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <span class="vm-meta" title="${esc(vm.email)}">${esc(vm.alias)} · ${esc(vm.endpoint.slice(0, 12))}</span>
+            <button class="vm-stop-btn" onclick="stopVm('${esc(vm.email)}', '${esc(vm.endpoint)}')">停止释放</button>
+          </div>
+        </div>`).join("");
+    }
 
-            ${acc.error ? `<div class="err-box">查询失败：${escapeHtml(acc.error)}</div>` : `
-              <div class="balance-block">
-                <div class="balance-row">
-                  <div>
-                    <span class="cu-number">${bal !== null ? bal.toFixed(2) : "--"}</span>
-                    <span class="cu-unit">Compute Units</span>
-                  </div>
-                  <span style="font-size:12px; color:var(--text-muted);">活跃机器：${acc.assignments_count} 台</span>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill ${isLow ? "low" : ""}" style="width:${pct}%"></div>
-                </div>
-              </div>
-              <div class="vm-section">${vmsHtml}</div>
-            `}
+    function openCtxMenu(ev, email, alias) {
+      ev.stopPropagation();
+      ctxTarget = { email, alias };
+      const menu = document.getElementById("ctxMenu");
+      menu.style.left = `${Math.min(window.innerWidth - 150, ev.clientX)}px`;
+      menu.style.top = `${Math.min(window.innerHeight - 100, ev.clientY + 8)}px`;
+      menu.classList.add("open");
+    }
 
-            <div class="card-footer">
-              ${acc.is_active
-                ? `<button class="btn-success" disabled>✓ 当前活跃账号</button>`
-                : `<button class="btn-primary" onclick="switchAccount('${escapeHtml(acc.email)}')">切换为当前账号</button>`}
-              <div class="footer-right">
-                <button class="btn-ghost" onclick="editAlias('${escapeHtml(acc.email)}', '${escapeHtml(acc.alias)}')">✎ 改备注</button>
-                <button class="btn-ghost" onclick="removeAccount('${escapeHtml(acc.email)}')">移除</button>
-              </div>
-            </div>
-          </article>`;
-      }).join("");
+    function ctxAlias() {
+      document.getElementById("ctxMenu").classList.remove("open");
+      if (ctxTarget) editAlias(ctxTarget.email, ctxTarget.alias);
+    }
+
+    function ctxRemove() {
+      document.getElementById("ctxMenu").classList.remove("open");
+      if (ctxTarget) removeAccount(ctxTarget.email);
     }
 
     async function switchAccount(email) {
+      if (isDemoMode) {
+        demoData.active_email = email;
+        demoData.accounts.forEach(a => a.is_active = a.email === email);
+        demoData.accounts.sort((a, b) => (b.is_active - a.is_active) || (b.balance - a.balance));
+        renderAll(demoData);
+        showToast(`[演示] 已切换至 ${email}`);
+        return;
+      }
       try {
         await api(`/api/accounts/${encodeURIComponent(email)}/switch`, { method: "POST" });
         showToast(`已切换官方 Colab CLI 至 ${email}`);
         await loadSummary();
       } catch (err) {
-        showToast("切换失败：" + err.message, "err");
+        showToast("切换失败：" + err.message);
       }
     }
 
     async function switchBest() {
-      const btn = document.getElementById("btnBest");
-      btn.disabled = true;
+      if (isDemoMode) {
+        const best = [...demoData.accounts].sort((a, b) => b.balance - a.balance)[0];
+        if (best) switchAccount(best.email);
+        return;
+      }
       try {
         const res = await api("/api/switch-best", { method: "POST" });
-        showToast(`已切至余额最高账号：${res.active_email} (${res.balance.toFixed(2)} CU)`);
+        showToast(`已切至余额最高账号：${res.active_email}（${res.balance.toFixed(1)} CU）`);
         await loadSummary();
       } catch (err) {
-        showToast("自动切换失败：" + err.message, "err");
-      } finally {
-        btn.disabled = false;
+        showToast("自动切换失败：" + err.message);
       }
     }
 
     async function stopVm(email, endpoint) {
-      if (!confirm(`确定立即停止账号 ${email} 上的运行中机器 (${endpoint.slice(0, 14)}) 吗？未保存的内存状态将释放。`)) {
+      if (isDemoMode) {
+        const acc = demoData.accounts.find(a => a.email === email);
+        if (acc) {
+          acc.assignments = acc.assignments.filter(v => v.endpoint !== endpoint);
+          acc.assignments_count = acc.assignments.length;
+          acc.usage_rate = acc.assignments.length ? acc.usage_rate : 0.0;
+          demoData.total_active_vms = demoData.accounts.reduce((s, a) => s + a.assignments_count, 0);
+          demoData.total_usage_rate = demoData.accounts.reduce((s, a) => s + a.usage_rate, 0);
+          renderAll(demoData);
+          showToast(`[演示] 已远程停止 ${endpoint.slice(0, 12)}`);
+        }
         return;
       }
+      if (!confirm(`确定立即停止账号 ${email} 的运行中机器 (${endpoint.slice(0, 14)}) 吗？`)) return;
       try {
         await api(`/api/accounts/${encodeURIComponent(email)}/unassign`, {
           method: "POST",
-          body: JSON.stringify({ endpoint }),
+          body: JSON.stringify({ endpoint })
         });
-        showToast("已发送远程关机指令，算力停止消耗");
+        showToast("已远程停机，算力停止消耗");
         await loadSummary();
       } catch (err) {
-        showToast("停止失败：" + err.message, "err");
+        showToast("停机失败：" + err.message);
       }
     }
 
     async function editAlias(email, currentAlias) {
-      const next = prompt(`修改 ${email} 的备注名称：`, currentAlias || "");
+      const next = prompt(`修改 ${email} 的备注名：`, currentAlias || "");
       if (next === null) return;
+      if (isDemoMode) {
+        const acc = demoData.accounts.find(a => a.email === email);
+        if (acc) { acc.alias = next; renderAll(demoData); }
+        return;
+      }
       try {
         await api(`/api/accounts/${encodeURIComponent(email)}/alias`, {
           method: "PATCH",
-          body: JSON.stringify({ alias: next }),
+          body: JSON.stringify({ alias: next })
         });
         showToast("备注已更新");
         await loadSummary();
       } catch (err) {
-        showToast("更新失败：" + err.message, "err");
+        showToast("更新失败：" + err.message);
       }
     }
 
     async function removeAccount(email) {
-      if (!confirm(`确定从 Colab Switch 移除账号 ${email} 吗？（不会影响你的 Google 账号，仅移除本地保存的切换凭证）`)) {
+      if (isDemoMode) {
+        demoData.accounts = demoData.accounts.filter(a => a.email !== email);
+        demoData.total_accounts = demoData.accounts.length;
+        demoData.total_balance = demoData.accounts.reduce((s, a) => s + a.balance, 0);
+        renderAll(demoData);
         return;
       }
+      if (!confirm(`确定移除账号 ${email} 吗？（仅清除本地切换记录，不影响你的谷歌账号）`)) return;
       try {
         await api(`/api/accounts/${encodeURIComponent(email)}`, { method: "DELETE" });
         showToast(`已移除 ${email}`);
         await loadSummary();
       } catch (err) {
-        showToast("移除失败：" + err.message, "err");
+        showToast("移除失败：" + err.message);
       }
     }
 
@@ -997,19 +1537,38 @@
         currentFlowId = res.flow_id;
         currentAuthUrl = res.auth_url;
       } catch (err) {
-        showModalErr("初始化授权链接失败：" + err.message);
+        showModalErr("获取授权页失败：" + err.message);
       }
     }
 
-    function closeAddModal() {
-      document.getElementById("addModal").classList.remove("open");
+    async function openSkillModal() {
+      document.getElementById("skillModal").classList.add("open");
+      if (!cachedSkillText) {
+        try {
+          const res = await api("/api/skill");
+          cachedSkillText = res.skill;
+          document.getElementById("skillCodeBox").textContent = cachedSkillText;
+        } catch (err) {
+          document.getElementById("skillCodeBox").textContent = "加载 SKILL.md 失败：" + err.message;
+        }
+      }
     }
+
+    async function copySkill() {
+      if (!cachedSkillText) return;
+      await navigator.clipboard.writeText(cachedSkillText);
+      showToast("已复制 SKILL.md 到剪贴板");
+    }
+
+    async function copyQuickRun() {
+      await navigator.clipboard.writeText("colab run --gpu T4 experiment.py");
+      showToast("已复制：colab run --gpu T4 experiment.py");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
     function openAuthUrl() {
-      if (!currentAuthUrl) {
-        showModalErr("授权链接尚未就绪，请关闭重试。");
-        return;
-      }
+      if (!currentAuthUrl) return showModalErr("授权链接尚未就绪，请稍候重试。");
       window.open(currentAuthUrl, "_blank", "noopener");
     }
 
@@ -1022,44 +1581,37 @@
     async function submitAddAccount() {
       const code = document.getElementById("inputAuthCode").value.trim();
       const alias = document.getElementById("inputAlias").value.trim();
-      if (!currentFlowId) {
-        showModalErr("授权会话未就绪，请重新打开弹窗。");
-        return;
-      }
-      if (!code) {
-        showModalErr("请先在 Step 1 登录 Google，并把页面显示的授权码粘贴进来。");
-        return;
-      }
+      if (!currentFlowId) return showModalErr("授权会话未就绪，请重新打开弹窗。");
+      if (!code) return showModalErr("请先完成第一步，并粘贴谷歌页面显示的授权码。");
       const btn = document.getElementById("btnSubmitAdd");
       btn.disabled = true;
       btn.textContent = "绑定中...";
       try {
         const res = await api("/api/oauth/finish", {
           method: "POST",
-          body: JSON.stringify({ flow_id: currentFlowId, code, alias, activate: true }),
+          body: JSON.stringify({ flow_id: currentFlowId, code, alias, activate: true })
         });
-        closeAddModal();
-        showToast(`已添加并激活 ${res.account.email}`);
+        closeModal("addModal");
+        setDemoMode(false);
+        showToast(`已添加并切换至 ${res.account.email}`);
         await loadSummary();
       } catch (err) {
-        showModalErr("绑定失败：" + err.message);
+        showModalErr(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "完成绑定并激活";
+        btn.textContent = "保存并设为当前账号";
       }
     }
 
     async function importOfficial() {
       try {
-        const res = await api("/api/accounts/import", {
-          method: "POST",
-          body: JSON.stringify({ alias: "" }),
-        });
-        closeAddModal();
-        showToast(`已导入官方 CLI 账号：${res.account.email}`);
+        const res = await api("/api/accounts/import", { method: "POST", body: JSON.stringify({ alias: "" }) });
+        closeModal("addModal");
+        setDemoMode(false);
+        showToast(`已导入账号：${res.account.email}`);
         await loadSummary();
       } catch (err) {
-        showToast("导入失败：" + err.message, "err");
+        showToast("导入失败：" + err.message);
       }
     }
 
@@ -1071,7 +1623,13 @@
       }
     }
 
-    loadSummary();
+    const _qs = new URLSearchParams(window.location.search);
+    if (_qs.get("snap") === "1") document.body.classList.add("snap-mode");
+    if (_qs.get("demo") === "1") {
+      setDemoMode(true);
+    } else {
+      loadSummary();
+    }
   </script>
 </body>
 </html>

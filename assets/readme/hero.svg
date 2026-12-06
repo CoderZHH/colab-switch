@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="360" viewBox="0 0 1200 360"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Colab Switch — 官方 google-colab-cli 多账号算力切换与监控看板</title>
+  <desc id="hero-desc">黑白极简风格 Hero：左侧为官方 Google Colab 图标与项目介绍，右侧为曜石黑多账号算力总览卡片。</desc>
+
+  <defs>
+    <radialGradient id="mist-light" cx="18%" cy="15%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#E6E7EB" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="360" rx="28" fill="url(#mist-light)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="27" fill="none" stroke="#D1D4DC" stroke-width="1.5"/>
+
+  <!-- Left Title Block -->
+  <g id="title-block" transform="translate(56 48)">
+    <rect x="0" y="0" width="388" height="34" rx="17" fill="#FFFFFF" stroke="#D8DBE2" stroke-width="1.2"/>
+    <circle cx="19" cy="17" r="4.5" fill="#1A1B1E"/>
+    <text x="34" y="23" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700" fill="#3F424A">GOOGLE COLAB CLI · 多账号算力看板</text>
+
+    <!-- Official Google Colab Mark + Name -->
+    <g transform="translate(0 58)">
+      <rect x="0" y="0" width="66" height="58" rx="16" fill="#FFFFFF" stroke="#D8DBE2" stroke-width="1.2"/>
+      <g transform="translate(15 17)">
+        <path d="M10.8 4.2C6.49 4.2 3 7.69 3 12C3 16.31 6.49 19.8 10.8 19.8C12.95 19.8 14.9 18.93 16.31 17.52L13.55 14.76C12.85 15.46 11.88 15.9 10.8 15.9C8.65 15.9 6.9 14.15 6.9 12C6.9 9.85 8.65 8.1 10.8 8.1C11.88 8.1 12.85 8.54 13.55 9.24L16.31 6.48C14.9 5.07 12.95 4.2 10.8 4.2Z" fill="#E8710A"/>
+        <path d="M25.2 4.2C23.05 4.2 21.1 5.07 19.69 6.48L13.55 12.62L16.31 15.38L22.45 9.24C23.15 8.54 24.12 8.1 25.2 8.1C27.35 8.1 29.1 9.85 29.1 12C29.1 14.15 27.35 15.9 25.2 15.9C24.12 15.9 23.15 15.46 22.45 14.76L19.69 17.52C21.1 18.93 23.05 19.8 25.2 19.8C29.51 19.8 33 16.31 33 12C33 7.69 29.51 4.2 25.2 4.2Z" fill="#F9AB00"/>
+      </g>
+      <text x="84" y="49" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif" font-size="56" font-weight="800" letter-spacing="-1.6" fill="#141518">Colab Switch</text>
+    </g>
+
+    <text x="0" y="164" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="23" font-weight="700" fill="#141518">一键切换多个 Google Colab Pro 账号</text>
+    <text x="0" y="198" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="21" font-weight="500" fill="#5C606A">聚合查看剩余算力、实时消耗速率，一键停机防空烧。</text>
+
+    <g transform="translate(0 226)">
+      <rect x="0" y="0" width="164" height="36" rx="18" fill="#1A1B1E"/>
+      <text x="82" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">零魔改官方 CLI</text>
+
+      <rect x="176" y="0" width="164" height="36" rx="18" fill="#FFFFFF" stroke="#D1D4DC" stroke-width="1.2"/>
+      <text x="258" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="600" fill="#141518">钥匙串安全隔离</text>
+
+      <rect x="352" y="0" width="176" height="36" rx="18" fill="#FFFFFF" stroke="#D1D4DC" stroke-width="1.2"/>
+      <text x="440" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="600" fill="#141518">内置 Agent Skill</text>
+    </g>
+  </g>
+
+  <!-- Right Native Proof: Obsidian Summary Card -->
+  <g id="obsidian-proof" transform="translate(664 34)">
+    <rect x="0" y="0" width="484" height="292" rx="24" fill="#1A1B1E"/>
+
+    <text x="26" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">算力总览</text>
+    <rect x="350" y="16" width="110" height="28" rx="14" fill="#2A2C32"/>
+    <circle cx="366" cy="30" r="4" fill="#F9AB00"/>
+    <text x="378" y="36" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">本地运行</text>
+
+    <text x="26" y="106" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="48" font-weight="800" fill="#FFFFFF">476.8</text>
+    <text x="166" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" font-weight="600" fill="#A1A5B0">总剩余算力</text>
+    <text x="166" y="109" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="500" fill="#7D818D">Compute Units</text>
+
+    <line x1="296" y1="68" x2="296" y2="112" stroke="#31333A" stroke-width="1.5"/>
+
+    <text x="316" y="106" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="48" font-weight="800" fill="#FFFFFF">2</text>
+    <text x="356" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16.5" font-weight="600" fill="#A1A5B0">运行中机器</text>
+    <text x="356" y="109" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15.5" font-weight="500" fill="#7D818D">L4 / T4</text>
+
+    <line x1="26" y1="136" x2="458" y2="136" stroke="#2D2F36" stroke-width="1.5"/>
+
+    <g transform="translate(26 158)">
+      <rect x="0" y="0" width="134" height="108" rx="18" fill="#F2F3F6"/>
+      <text x="67" y="54" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="32" font-weight="800" fill="#141518">3</text>
+      <text x="67" y="84" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="600" fill="#5C606A">已绑账号</text>
+
+      <rect x="149" y="0" width="134" height="108" rx="18" fill="#F2F3F6"/>
+      <text x="216" y="54" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="32" font-weight="800" fill="#E8710A">6.78</text>
+      <text x="216" y="84" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="600" fill="#5C606A">消耗 CU/时</text>
+
+      <rect x="298" y="0" width="134" height="108" rx="18" fill="#F2F3F6"/>
+      <text x="365" y="54" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="28" font-weight="800" fill="#141518">70小时</text>
+      <text x="365" y="84" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="600" fill="#5C606A">预计续航</text>
+    </g>
+  </g>
+</svg>

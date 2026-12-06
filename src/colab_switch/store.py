@@ -1,4 +1,4 @@
-"""Account metadata, OS keyring token vault, and official colab-cli sync."""
+"""Account metadata, OS keyring token vault (with 0600 fallback), telemetry, and official colab-cli sync."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -19,10 +20,14 @@ from colab_cli.auth import KEYRING_USERNAME as OFFICIAL_KEYRING_USERNAME
 SWITCH_KEYRING_SERVICE = "colab-switch"
 CONFIG_DIR = Path.home() / ".config" / "colab-switch"
 ACCOUNTS_FILE = CONFIG_DIR / "accounts.json"
+FALLBACK_VAULT_FILE = CONFIG_DIR / "vault.json"
+TELEMETRY_FILE = CONFIG_DIR / "telemetry.json"
 SESSIONS_ARCHIVE_DIR = CONFIG_DIR / "sessions"
 OFFICIAL_SESSIONS_FILE = Path.home() / ".config" / "colab-cli" / "sessions.json"
+OFFICIAL_LEGACY_TOKEN_FILE = Path.home() / ".config" / "colab-cli" / "token.json"
 
 _OWNER_ONLY = 0o600
+_MAX_TELEMETRY_POINTS = 96
 
 
 class AccountMeta(BaseModel):
@@ -39,13 +44,20 @@ class AccountsRegistry(BaseModel):
     accounts: Dict[str, AccountMeta] = Field(default_factory=dict)
 
 
+class TelemetryPoint(BaseModel):
+    ts: float = Field(default_factory=time.time)
+    total_balance: float = 0.0
+    total_usage_rate: float = 0.0
+    total_active_vms: int = 0
+
+
 def _safe_filename(email: str) -> str:
     slug = re.sub(r"[^a-zA-Z0-9._-]", "_", email.lower())
     digest = hashlib.sha256(email.lower().encode("utf-8")).hexdigest()[:8]
     return f"{slug}_{digest}.json"
 
 
-def _write_private_json(path: Path, data: dict) -> None:
+def _write_private_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(data, indent=2, ensure_ascii=False)
     fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, _OWNER_ONLY)
@@ -59,14 +71,16 @@ def _write_private_json(path: Path, data: dict) -> None:
         pass
 
 
-def _read_json_file(path: Path) -> dict:
+def _read_json_file(path: Path, default: object = None):
+    if default is None:
+        default = {}
     if not path.exists():
-        return {}
+        return default
     try:
         raw = path.read_text(encoding="utf-8").strip()
-        return json.loads(raw) if raw else {}
+        return json.loads(raw) if raw else default
     except Exception:
-        return {}
+        return default
 
 
 class AccountStore:
@@ -75,9 +89,14 @@ class AccountStore:
     def __init__(self) -> None:
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         SESSIONS_ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+        self._keyring_mode = "os-keyring"
+
+    @property
+    def keyring_mode(self) -> str:
+        return self._keyring_mode
 
     def load_registry(self) -> AccountsRegistry:
-        data = _read_json_file(ACCOUNTS_FILE)
+        data = _read_json_file(ACCOUNTS_FILE, {})
         if not data:
             return AccountsRegistry()
         try:
@@ -114,29 +133,123 @@ class AccountStore:
             return matches[0]
         return None
 
-    # --- Keychain token vault ---
+    # --- Keychain token vault with graceful 0600 fallback ---
 
     @staticmethod
     def _vault_username(email: str) -> str:
         return f"account:{email.lower()}"
 
+    def _fallback_read(self, key: str) -> Optional[str]:
+        vault = _read_json_file(FALLBACK_VAULT_FILE, {})
+        return vault.get(key)
+
+    def _fallback_write(self, key: str, value: str) -> None:
+        vault = _read_json_file(FALLBACK_VAULT_FILE, {})
+        vault[key] = value
+        _write_private_json(FALLBACK_VAULT_FILE, vault)
+
+    def _fallback_delete(self, key: str) -> None:
+        vault = _read_json_file(FALLBACK_VAULT_FILE, {})
+        if key in vault:
+            del vault[key]
+            _write_private_json(FALLBACK_VAULT_FILE, vault)
+
     def save_token(self, email: str, token_json: str) -> None:
-        keyring.set_password(SWITCH_KEYRING_SERVICE, self._vault_username(email), token_json)
+        user = self._vault_username(email)
+        try:
+            keyring.set_password(SWITCH_KEYRING_SERVICE, user, token_json)
+            self._keyring_mode = "os-keyring"
+        except Exception:
+            self._keyring_mode = "file-0600-fallback"
+            self._fallback_write(user, token_json)
 
     def get_token(self, email: str) -> Optional[str]:
-        return keyring.get_password(SWITCH_KEYRING_SERVICE, self._vault_username(email))
+        user = self._vault_username(email)
+        try:
+            val = keyring.get_password(SWITCH_KEYRING_SERVICE, user)
+            if val:
+                self._keyring_mode = "os-keyring"
+                return val
+        except Exception:
+            self._keyring_mode = "file-0600-fallback"
+        return self._fallback_read(user)
 
     def delete_token(self, email: str) -> None:
+        user = self._vault_username(email)
         try:
-            keyring.delete_password(SWITCH_KEYRING_SERVICE, self._vault_username(email))
-        except keyring.errors.PasswordDeleteError:
+            keyring.delete_password(SWITCH_KEYRING_SERVICE, user)
+        except Exception:
             pass
+        self._fallback_delete(user)
 
     def get_official_token(self) -> Optional[str]:
-        return keyring.get_password(OFFICIAL_KEYRING_SERVICE, OFFICIAL_KEYRING_USERNAME)
+        try:
+            val = keyring.get_password(OFFICIAL_KEYRING_SERVICE, OFFICIAL_KEYRING_USERNAME)
+            if val:
+                return val
+        except Exception:
+            pass
+        if OFFICIAL_LEGACY_TOKEN_FILE.exists():
+            try:
+                return OFFICIAL_LEGACY_TOKEN_FILE.read_text(encoding="utf-8")
+            except Exception:
+                return None
+        return None
 
     def set_official_token(self, token_json: str) -> None:
-        keyring.set_password(OFFICIAL_KEYRING_SERVICE, OFFICIAL_KEYRING_USERNAME, token_json)
+        try:
+            keyring.set_password(OFFICIAL_KEYRING_SERVICE, OFFICIAL_KEYRING_USERNAME, token_json)
+            return
+        except Exception:
+            # Headless Linux without keyring: write legacy token path so official CLI can still read it
+            _write_private_json(OFFICIAL_LEGACY_TOKEN_FILE, json.loads(token_json))
+
+    # --- Telemetry ring buffer ---
+
+    def record_telemetry(self, total_balance: float, total_usage_rate: float, total_active_vms: int) -> List[TelemetryPoint]:
+        raw = _read_json_file(TELEMETRY_FILE, [])
+        points: List[TelemetryPoint] = []
+        if isinstance(raw, list):
+            for item in raw[-_MAX_TELEMETRY_POINTS:]:
+                try:
+                    points.append(TelemetryPoint.model_validate(item))
+                except Exception:
+                    continue
+        now = time.time()
+        # Avoid spamming points if refreshed within 10 seconds and values unchanged
+        should_append = True
+        if points:
+            last = points[-1]
+            same_vals = (
+                abs(last.total_balance - total_balance) < 0.005
+                and abs(last.total_usage_rate - total_usage_rate) < 0.005
+                and last.total_active_vms == total_active_vms
+            )
+            if same_vals and (now - last.ts) < 12:
+                should_append = False
+        if should_append:
+            points.append(
+                TelemetryPoint(
+                    ts=now,
+                    total_balance=round(total_balance, 2),
+                    total_usage_rate=round(total_usage_rate, 2),
+                    total_active_vms=total_active_vms,
+                )
+            )
+            points = points[-_MAX_TELEMETRY_POINTS:]
+            _write_private_json(TELEMETRY_FILE, [p.model_dump(mode="json") for p in points])
+        return points
+
+    def load_telemetry(self) -> List[TelemetryPoint]:
+        raw = _read_json_file(TELEMETRY_FILE, [])
+        out: List[TelemetryPoint] = []
+        if isinstance(raw, list):
+            for item in raw[-_MAX_TELEMETRY_POINTS:]:
+                try:
+                    out.append(TelemetryPoint.model_validate(item))
+                except Exception:
+                    continue
+        return out
 
     # --- Per-account sessions.json snapshots ---
 
@@ -144,23 +257,28 @@ class AccountStore:
         return SESSIONS_ARCHIVE_DIR / _safe_filename(email)
 
     def snapshot_official_sessions(self, email: str) -> None:
-        data = _read_json_file(OFFICIAL_SESSIONS_FILE)
+        data = _read_json_file(OFFICIAL_SESSIONS_FILE, {})
         _write_private_json(self._snapshot_path(email), data)
 
     def restore_official_sessions(self, email: str) -> None:
-        snap = _read_json_file(self._snapshot_path(email))
+        snap = _read_json_file(self._snapshot_path(email), {})
         _write_private_json(OFFICIAL_SESSIONS_FILE, snap)
 
     def get_account_sessions_snapshot(self, email: str) -> dict:
         if email.lower() == (self.get_active_email() or "").lower():
-            return _read_json_file(OFFICIAL_SESSIONS_FILE)
-        return _read_json_file(self._snapshot_path(email))
+            return _read_json_file(OFFICIAL_SESSIONS_FILE, {})
+        return _read_json_file(self._snapshot_path(email), {})
 
     def remove_endpoint_from_sessions(self, email: str, endpoint: str) -> None:
         """Prune a terminated endpoint from both snapshot and official sessions.json if active."""
         snap_path = self._snapshot_path(email)
-        for path in [snap_path, OFFICIAL_SESSIONS_FILE] if email.lower() == (self.get_active_email() or "").lower() else [snap_path]:
-            data = _read_json_file(path)
+        paths = (
+            [snap_path, OFFICIAL_SESSIONS_FILE]
+            if email.lower() == (self.get_active_email() or "").lower()
+            else [snap_path]
+        )
+        for path in paths:
+            data = _read_json_file(path, {})
             if not data:
                 continue
             filtered = {k: v for k, v in data.items() if v.get("endpoint") != endpoint}
@@ -188,7 +306,11 @@ class AccountStore:
             name=name or (existing.name if existing else ""),
             picture=picture or (existing.picture if existing else ""),
             added_at=existing.added_at if existing else datetime.now(timezone.utc).isoformat(),
-            last_used_at=datetime.now(timezone.utc).isoformat() if activate else (existing.last_used_at if existing else None),
+            last_used_at=(
+                datetime.now(timezone.utc).isoformat()
+                if activate
+                else (existing.last_used_at if existing else None)
+            ),
         )
         self.save_token(email_norm, token_json)
         reg.accounts[email_norm] = meta
@@ -218,7 +340,7 @@ class AccountStore:
             raise KeyError(f"Account not found: {identifier}")
         token_json = self.get_token(meta.email)
         if not token_json:
-            raise RuntimeError(f"No saved OAuth token in keychain for {meta.email}")
+            raise RuntimeError(f"No saved OAuth token in vault for {meta.email}")
 
         reg = self.load_registry()
         prev_email = reg.active_email

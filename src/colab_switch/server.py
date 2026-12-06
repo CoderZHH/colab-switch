@@ -55,6 +55,12 @@ def health() -> dict:
     return {"ok": True, "version": __version__}
 
 
+@app.get("/api/skill")
+def get_skill() -> dict:
+    skill_text = resources.files("colab_switch").joinpath("SKILL.md").read_text(encoding="utf-8")
+    return {"skill": skill_text}
+
+
 @app.get("/api/summary", response_model=DashboardSummary)
 def get_summary() -> DashboardSummary:
     return query_all_accounts(store)

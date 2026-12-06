@@ -1,12 +1,13 @@
-"""OAuth2 helpers and concurrent Colab API querying (CCU balance, assignments, unassign)."""
+"""OAuth2 helpers, environment diagnostics, and concurrent Colab API querying."""
 
 from __future__ import annotations
 
 import json
+import shutil
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from importlib import resources
+from importlib import metadata, resources
 from typing import Dict, List, Optional, Tuple
 
 import requests
@@ -18,7 +19,7 @@ from pydantic import BaseModel, Field
 from colab_cli.auth import PUBLIC_SCOPES, REMOTE_REDIRECT_URI
 from colab_cli.client import Client, Prod, shape_display_label
 
-from colab_switch.store import AccountMeta, AccountStore
+from colab_switch.store import AccountMeta, AccountStore, TelemetryPoint
 
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 _OAUTH_FLOW_TTL_SECONDS = 600
@@ -46,6 +47,14 @@ class AccountStatus(BaseModel):
     checked_at: float = Field(default_factory=time.time)
 
 
+class EnvironmentInfo(BaseModel):
+    colab_cli_in_path: bool = False
+    colab_cli_path: Optional[str] = None
+    colab_cli_version: str = "unknown"
+    keyring_mode: str = "os-keyring"
+    official_token_present: bool = False
+
+
 class DashboardSummary(BaseModel):
     active_email: Optional[str] = None
     total_accounts: int = 0
@@ -53,6 +62,8 @@ class DashboardSummary(BaseModel):
     total_usage_rate: float = 0.0
     total_active_vms: int = 0
     accounts: List[AccountStatus] = Field(default_factory=list)
+    telemetry: List[TelemetryPoint] = Field(default_factory=list)
+    environment: EnvironmentInfo = Field(default_factory=EnvironmentInfo)
     checked_at: float = Field(default_factory=time.time)
 
 
@@ -92,6 +103,21 @@ def load_official_oauth_config() -> dict:
     """Reuse the official public OAuth2 client config bundled in google-colab-cli."""
     config_resource = resources.files("colab_cli").joinpath("oauth_config.json")
     return json.loads(config_resource.read_text(encoding="utf-8"))
+
+
+def inspect_environment(store: AccountStore) -> EnvironmentInfo:
+    colab_path = shutil.which("colab")
+    try:
+        colab_ver = metadata.version("google-colab-cli")
+    except Exception:
+        colab_ver = "unknown"
+    return EnvironmentInfo(
+        colab_cli_in_path=bool(colab_path),
+        colab_cli_path=colab_path,
+        colab_cli_version=colab_ver,
+        keyring_mode=store.keyring_mode,
+        official_token_present=bool(store.get_official_token()),
+    )
 
 
 def credentials_from_token_json(token_json: str) -> Tuple[Credentials, bool]:
@@ -164,7 +190,7 @@ def _query_single_account(store: AccountStore, meta: AccountMeta, active_email: 
             name=meta.name,
             picture=meta.picture,
             is_active=is_active,
-            error="Keychain token missing. Re-add this account.",
+            error="Vault token missing. Re-add this account.",
         )
 
     try:
@@ -228,8 +254,14 @@ def query_all_accounts(store: AccountStore) -> DashboardSummary:
     sync_active_from_official(store)
     reg = store.load_registry()
     accounts_meta = list(reg.accounts.values())
+    env_info = inspect_environment(store)
+
     if not accounts_meta:
-        return DashboardSummary(active_email=reg.active_email)
+        return DashboardSummary(
+            active_email=reg.active_email,
+            telemetry=store.load_telemetry(),
+            environment=env_info,
+        )
 
     results_by_email: Dict[str, AccountStatus] = {}
     max_workers = min(6, len(accounts_meta))
@@ -243,12 +275,12 @@ def query_all_accounts(store: AccountStore) -> DashboardSummary:
             results_by_email[status.email] = status
 
     ordered = [results_by_email[m.email] for m in accounts_meta if m.email in results_by_email]
-    # Show active account first, then highest balance
     ordered.sort(key=lambda a: (not a.is_active, -(a.balance if a.balance is not None else -1.0)))
 
     total_balance = round(sum(a.balance for a in ordered if a.balance is not None), 2)
     total_rate = round(sum(a.usage_rate for a in ordered if a.usage_rate is not None), 2)
     total_vms = sum(a.assignments_count for a in ordered)
+    telemetry = store.record_telemetry(total_balance, total_rate, total_vms)
 
     return DashboardSummary(
         active_email=reg.active_email,
@@ -257,6 +289,8 @@ def query_all_accounts(store: AccountStore) -> DashboardSummary:
         total_usage_rate=total_rate,
         total_active_vms=total_vms,
         accounts=ordered,
+        telemetry=telemetry,
+        environment=inspect_environment(store),
     )
 
 
