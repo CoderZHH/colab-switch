@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "colab-switch"
+version = "0.1.0"
+description = "Multi-account switcher & real-time compute-unit dashboard for official google-colab-cli (CC Switch for Google Colab)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [{ name = "CoderZHH" }]
+dependencies = [
+    "google-colab-cli>=0.8.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "pydantic>=2.7.0",
+    "keyring>=25.0.0",
+    "requests>=2.32.0",
+    "google-auth>=2.30.0",
+    "google-auth-oauthlib>=1.2.0",
+]
+
+[project.scripts]
+colab-switch = "colab_switch.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/colab_switch"]
+include = ["src/colab_switch/static/*", "src/colab_switch/SKILL.md"]

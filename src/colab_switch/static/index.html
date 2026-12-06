@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colab Switch · 多账号算力切换与监控看板</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --bg-elev: #141820;
+      --bg-card: #181d27;
+      --bg-card-hover: #1e2533;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f5f8;
+      --text-muted: #94a0b8;
+      --text-dim: #64708a;
+      --amber: #f9ab00;
+      --amber-soft: rgba(249, 171, 0, 0.14);
+      --amber-border: rgba(249, 171, 0, 0.35);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.36);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --red-border: rgba(244, 63, 94, 0.36);
+      --blue: #38bdf8;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(249, 171, 0, 0.09), transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, rgba(56, 189, 248, 0.06), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f9ab00 0%, #ff7b00 100%);
+      display: grid;
+      place-items: center;
+      color: #111318;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 6px 20px rgba(249, 171, 0, 0.28);
+    }
+
+    .brand-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .brand-text p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--amber);
+      color: #111318;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #ffba24;
+      border-color: transparent;
+    }
+
+    .btn-success {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: var(--green-border);
+    }
+
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: var(--red-border);
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.24);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+      padding: 6px 10px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: transparent;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi.burning {
+      border-color: var(--red-border);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.09) 0%, var(--bg-card) 100%);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.6px;
+    }
+
+    .kpi-value.amber { color: var(--amber); }
+    .kpi-value.red { color: var(--red); }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.small-email {
+      font-size: 15px;
+      font-weight: 600;
+      word-break: break-all;
+      line-height: 1.35;
+      margin-top: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      display: inline-block;
+      box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+      70% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+
+    /* Section bar */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .meta-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Account Cards */
+    .accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 840px) {
+      .accounts-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card.active {
+      border-color: var(--green-border);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.14), var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #273248, #1a2130);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: var(--amber);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-meta {
+      min-width: 0;
+    }
+
+    .user-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .user-alias {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .user-email {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-active {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .pill-burn {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+
+    .pill-idle {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Balance bar */
+    .balance-block {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .balance-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .cu-number {
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .cu-unit {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f9ab00 0%, #ffcf56 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill.low {
+      background: linear-gradient(90deg, #f43f5e 0%, #fb7185 100%);
+    }
+
+    /* VMs list */
+    .vm-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vm-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .vm-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .gpu-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .vm-detail {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .vm-empty {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      padding: 4px 2px;
+    }
+
+    .err-box {
+      font-size: 12.5px;
+      color: #fda4af;
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      word-break: break-word;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 24px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .empty-state h3 { font-size: 17px; margin-bottom: 8px; }
+    .empty-state p { font-size: 13.5px; color: var(--text-muted); max-width: 460px; margin: 0 auto 20px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h3 { font-size: 18px; margin-bottom: 6px; }
+    .modal .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+
+    .step-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .step-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--amber);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: #0d1016;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--amber);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1f2737;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-color: var(--red-border); color: #fda4af; }
+    .toast.ok { border-color: var(--green-border); color: #86efac; }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">CS</div>
+        <div class="brand-text">
+          <h1>Colab Switch <span class="brand-badge">CC Switch for Colab</span></h1>
+          <p>官方 <code>google-colab-cli</code> 多账号一键切换 · 算力余额聚合与防空烧监控</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnBest" onclick="switchBest()" title="自动切换到剩余 Compute Units 最多的账号">⚡ 切最高余额</button>
+        <button id="btnRefresh" onclick="loadSummary()">↻ 刷新全部</button>
+        <button class="btn-primary" onclick="openAddModal()">＋ 添加 Google 账号</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label"><span>总可用算力池</span><span>Compute Units</span></div>
+        <div class="kpi-value amber" id="kpiBalance">--</div>
+        <div class="kpi-sub" id="kpiAccounts">0 个已绑定账号</div>
+      </div>
+      <div class="kpi" id="kpiBurnCard">
+        <div class="kpi-label">
+          <span>实时消耗速率</span>
+          <span id="kpiBurnBadge"></span>
+        </div>
+        <div class="kpi-value" id="kpiRate">--</div>
+        <div class="kpi-sub" id="kpiRateSub">空闲无消耗</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><span>运行中云端机器</span><span>Active VMs</span></div>
+        <div class="kpi-value" id="kpiVms">--</div>
+        <div class="kpi-sub">跨账号实时聚合监测</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label"><span>CLI / Agent 当前绑定</span><span>Active</span></div>
+        <div class="kpi-value small-email" id="kpiActive">未绑定</div>
+        <div class="kpi-sub">官方 <code>colab</code> 命令即时生效</div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>账号与算力明细</h2>
+      <div class="meta-status">
+        <span id="lastUpdated">等待加载...</span>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()" />
+          每 60s 自动刷新
+        </label>
+      </div>
+    </div>
+
+    <main class="accounts-grid" id="accountsGrid">
+      <div class="empty-state">
+        <h3>正在读取账号与实时算力...</h3>
+        <p>首次加载会自动导入你本地 <code>google-colab-cli</code> 已登录的账号并查询实时余额。</p>
+      </div>
+    </main>
+
+    <footer>
+      <span>数据仅在本地 <code>127.0.0.1</code> 查询 · OAuth 凭证安全保存在系统 Keychain</span>
+      <span>Agent 自动化命令：<code>colab-switch status --json</code> · <code>colab-switch best</code></span>
+    </footer>
+  </div>
+
+  <!-- Add Account Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <h3>添加 Google Colab 账号</h3>
+      <p class="sub">复用官方 <code>google-colab-cli</code> OAuth2 授权流，凭证仅写入你本机系统 Keychain。</p>
+
+      <div class="step-box">
+        <div class="step-title">Step 1 · 打开官方授权页</div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="btn-primary" id="btnOpenAuth" onclick="openAuthUrl()">↗ 打开 Google 登录授权页</button>
+          <button onclick="importOfficial()" title="如果你已经用官方 colab 登录过，可直接导入">导入当前 CLI 账号</button>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-title">Step 2 · 粘贴授权码 & 备注名</div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <input type="text" id="inputAuthCode" placeholder="粘贴 Google 页面显示的 Authorization Code..." />
+          <input type="text" id="inputAlias" placeholder="账号备注（可选，例如：主力 Pro / 学校号 / 家庭组）" />
+        </div>
+      </div>
+
+      <div id="modalErr" class="err-box" style="display:none;"></div>
+
+      <div class="modal-actions">
+        <button onclick="closeAddModal()">取消</button>
+        <button class="btn-primary" id="btnSubmitAdd" onclick="submitAddAccount()">完成绑定并激活</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentFlowId = null;
+    let currentAuthUrl = null;
+    let refreshTimer = null;
+
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function loadSummary() {
+      const btn = document.getElementById("btnRefresh");
+      btn.disabled = true;
+      btn.textContent = "↻ 刷新中...";
+      try {
+        const data = await api("/api/summary");
+        renderSummary(data);
+        document.getElementById("lastUpdated").textContent =
+          "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      } catch (err) {
+        showToast("刷新失败：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ 刷新全部";
+      }
+    }
+
+    function renderSummary(data) {
+      document.getElementById("kpiBalance").textContent = `${data.total_balance.toFixed(2)} CU`;
+      document.getElementById("kpiAccounts").textContent = `${data.total_accounts} 个已绑定账号`;
+
+      const burnCard = document.getElementById("kpiBurnCard");
+      const rateEl = document.getElementById("kpiRate");
+      const rateSub = document.getElementById("kpiRateSub");
+      const burnBadge = document.getElementById("kpiBurnBadge");
+
+      rateEl.textContent = `${data.total_usage_rate.toFixed(2)} /hr`;
+      if (data.total_usage_rate > 0) {
+        burnCard.classList.add("burning");
+        rateEl.className = "kpi-value red";
+        rateSub.textContent = "注意：有云端机器正在消耗算力";
+        burnBadge.innerHTML = `<span class="pulse-dot"></span>`;
+      } else {
+        burnCard.classList.remove("burning");
+        rateEl.className = "kpi-value green";
+        rateSub.textContent = "全部空闲，零消耗";
+        burnBadge.innerHTML = "";
+      }
+
+      document.getElementById("kpiVms").textContent = String(data.total_active_vms);
+      document.getElementById("kpiActive").textContent = data.active_email || "未绑定";
+
+      const grid = document.getElementById("accountsGrid");
+      if (!data.accounts.length) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h3>还没有绑定任何 Google Colab 账号</h3>
+            <p>点击右上角「添加 Google 账号」，或一键导入你本地 <code>google-colab-cli</code> 已登录的账号，即可开始监控多账号算力并随时切换。</p>
+            <div style="display:flex; justify-content:center; gap:10px;">
+              <button onclick="importOfficial()">导入当前 CLI 账号</button>
+              <button class="btn-primary" onclick="openAddModal()">＋ 添加新账号</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = data.accounts.map(acc => {
+        const initials = (acc.alias || acc.name || acc.email || "?").slice(0, 2).toUpperCase();
+        const avatarHtml = acc.picture
+          ? `<img src="${escapeHtml(acc.picture)}" alt="" referrerpolicy="no-referrer" />`
+          : escapeHtml(initials);
+
+        const bal = acc.balance !== null && acc.balance !== undefined ? acc.balance : null;
+        const rate = acc.usage_rate || 0;
+        const pct = bal !== null ? Math.max(2, Math.min(100, (bal / Math.max(200, bal)) * 100)) : 0;
+        const isLow = bal !== null && bal < 25;
+
+        const vmsHtml = acc.assignments && acc.assignments.length
+          ? acc.assignments.map(vm => `
+              <div class="vm-item">
+                <div class="vm-left">
+                  <span class="gpu-tag">${escapeHtml(vm.accelerator)}</span>
+                  <div class="vm-detail" title="${escapeHtml(vm.endpoint)}">
+                    ${escapeHtml(vm.machine_shape)}${vm.local_name ? " · " + escapeHtml(vm.local_name) : ""} · <code>${escapeHtml(vm.endpoint.slice(0, 14))}</code>
+                  </div>
+                </div>
+                <button class="btn-danger" onclick="stopVm('${escapeHtml(acc.email)}', '${escapeHtml(vm.endpoint)}')">⏹ 停止释放</button>
+              </div>`).join("")
+          : `<div class="vm-empty">当前无运行中机器（空闲）</div>`;
+
+        return `
+          <article class="card ${acc.is_active ? "active" : ""}">
+            <div class="card-top">
+              <div class="user-info">
+                <div class="avatar">${avatarHtml}</div>
+                <div class="user-meta">
+                  <div class="user-title-row">
+                    <span class="user-alias">${escapeHtml(acc.alias || acc.name || acc.email.split("@")[0])}</span>
+                    ${acc.is_active ? `<span class="pill pill-active">● CLI 当前绑定</span>` : ""}
+                  </div>
+                  <div class="user-email" title="${escapeHtml(acc.email)}">${escapeHtml(acc.email)}</div>
+                </div>
+              </div>
+              <span class="pill ${rate > 0 ? "pill-burn" : "pill-idle"}">
+                ${rate > 0 ? `🔥 ${rate.toFixed(2)} CU/hr` : "空闲 0/hr"}
+              </span>
+            </div>
+
+            ${acc.error ? `<div class="err-box">查询失败：${escapeHtml(acc.error)}</div>` : `
+              <div class="balance-block">
+                <div class="balance-row">
+                  <div>
+                    <span class="cu-number">${bal !== null ? bal.toFixed(2) : "--"}</span>
+                    <span class="cu-unit">Compute Units</span>
+                  </div>
+                  <span style="font-size:12px; color:var(--text-muted);">活跃机器：${acc.assignments_count} 台</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill ${isLow ? "low" : ""}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="vm-section">${vmsHtml}</div>
+            `}
+
+            <div class="card-footer">
+              ${acc.is_active
+                ? `<button class="btn-success" disabled>✓ 当前活跃账号</button>`
+                : `<button class="btn-primary" onclick="switchAccount('${escapeHtml(acc.email)}')">切换为当前账号</button>`}
+              <div class="footer-right">
+                <button class="btn-ghost" onclick="editAlias('${escapeHtml(acc.email)}', '${escapeHtml(acc.alias)}')">✎ 改备注</button>
+                <button class="btn-ghost" onclick="removeAccount('${escapeHtml(acc.email)}')">移除</button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    async function switchAccount(email) {
+      try {
+        await api(`/api/accounts/${encodeURIComponent(email)}/switch`, { method: "POST" });
+        showToast(`已切换官方 Colab CLI 至 ${email}`);
+        await loadSummary();
+      } catch (err) {
+        showToast("切换失败：" + err.message, "err");
+      }
+    }
+
+    async function switchBest() {
+      const btn = document.getElementById("btnBest");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/switch-best", { method: "POST" });
+        showToast(`已切至余额最高账号：${res.active_email} (${res.balance.toFixed(2)} CU)`);
+        await loadSummary();
+      } catch (err) {
+        showToast("自动切换失败：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function stopVm(email, endpoint) {
+      if (!confirm(`确定立即停止账号 ${email} 上的运行中机器 (${endpoint.slice(0, 14)}) 吗？未保存的内存状态将释放。`)) {
+        return;
+      }
+      try {
+        await api(`/api/accounts/${encodeURIComponent(email)}/unassign`, {
+          method: "POST",
+          body: JSON.stringify({ endpoint }),
+        });
+        showToast("已发送远程关机指令，算力停止消耗");
+        await loadSummary();
+      } catch (err) {
+        showToast("停止失败：" + err.message, "err");
+      }
+    }
+
+    async function editAlias(email, currentAlias) {
+      const next = prompt(`修改 ${email} 的备注名称：`, currentAlias || "");
+      if (next === null) return;
+      try {
+        await api(`/api/accounts/${encodeURIComponent(email)}/alias`, {
+          method: "PATCH",
+          body: JSON.stringify({ alias: next }),
+        });
+        showToast("备注已更新");
+        await loadSummary();
+      } catch (err) {
+        showToast("更新失败：" + err.message, "err");
+      }
+    }
+
+    async function removeAccount(email) {
+      if (!confirm(`确定从 Colab Switch 移除账号 ${email} 吗？（不会影响你的 Google 账号，仅移除本地保存的切换凭证）`)) {
+        return;
+      }
+      try {
+        await api(`/api/accounts/${encodeURIComponent(email)}`, { method: "DELETE" });
+        showToast(`已移除 ${email}`);
+        await loadSummary();
+      } catch (err) {
+        showToast("移除失败：" + err.message, "err");
+      }
+    }
+
+    async function openAddModal() {
+      document.getElementById("modalErr").style.display = "none";
+      document.getElementById("inputAuthCode").value = "";
+      document.getElementById("inputAlias").value = "";
+      document.getElementById("addModal").classList.add("open");
+      currentFlowId = null;
+      currentAuthUrl = null;
+      try {
+        const res = await api("/api/oauth/start", { method: "POST" });
+        currentFlowId = res.flow_id;
+        currentAuthUrl = res.auth_url;
+      } catch (err) {
+        showModalErr("初始化授权链接失败：" + err.message);
+      }
+    }
+
+    function closeAddModal() {
+      document.getElementById("addModal").classList.remove("open");
+    }
+
+    function openAuthUrl() {
+      if (!currentAuthUrl) {
+        showModalErr("授权链接尚未就绪，请关闭重试。");
+        return;
+      }
+      window.open(currentAuthUrl, "_blank", "noopener");
+    }
+
+    function showModalErr(msg) {
+      const box = document.getElementById("modalErr");
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    async function submitAddAccount() {
+      const code = document.getElementById("inputAuthCode").value.trim();
+      const alias = document.getElementById("inputAlias").value.trim();
+      if (!currentFlowId) {
+        showModalErr("授权会话未就绪，请重新打开弹窗。");
+        return;
+      }
+      if (!code) {
+        showModalErr("请先在 Step 1 登录 Google，并把页面显示的授权码粘贴进来。");
+        return;
+      }
+      const btn = document.getElementById("btnSubmitAdd");
+      btn.disabled = true;
+      btn.textContent = "绑定中...";
+      try {
+        const res = await api("/api/oauth/finish", {
+          method: "POST",
+          body: JSON.stringify({ flow_id: currentFlowId, code, alias, activate: true }),
+        });
+        closeAddModal();
+        showToast(`已添加并激活 ${res.account.email}`);
+        await loadSummary();
+      } catch (err) {
+        showModalErr("绑定失败：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "完成绑定并激活";
+      }
+    }
+
+    async function importOfficial() {
+      try {
+        const res = await api("/api/accounts/import", {
+          method: "POST",
+          body: JSON.stringify({ alias: "" }),
+        });
+        closeAddModal();
+        showToast(`已导入官方 CLI 账号：${res.account.email}`);
+        await loadSummary();
+      } catch (err) {
+        showToast("导入失败：" + err.message, "err");
+      }
+    }
+
+    function toggleAutoRefresh() {
+      clearInterval(refreshTimer);
+      if (document.getElementById("autoRefresh").checked) {
+        refreshTimer = setInterval(loadSummary, 60000);
+        showToast("已开启每 60 秒自动刷新");
+      }
+    }
+
+    loadSummary();
+  </script>
+</body>
+</html>
